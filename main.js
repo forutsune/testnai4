@@ -3,8 +3,8 @@ const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 // --- 【重要】ここを自分の環境に書き換えてください ---
-const GITHUB_USER = 'あなたのユーザー名';
-const GITHUB_REPO = 'リポジトリ名';
+const GITHUB_USER = 'forutsune';
+const GITHUB_REPO = 'testnai4';
 // ----------------------------------------------
 
 const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/characters`;
