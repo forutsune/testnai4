@@ -16,6 +16,10 @@ let frameIndex = 0;
 let lastUpdateTime = 0;
 const fps = 10;
 
+// デバッグログ用
+let debugLogs = [];
+const MAX_LOGS = 5;
+
 const bgImage = new Image();
 bgImage.src = 'background.png';
 
@@ -24,48 +28,69 @@ const buttons = {
     right: { x: 560, y: 200, w: 60, h: 80, text: "＞" }
 };
 
-// 1. GitHub APIからフォルダ名一覧を取得
+// ログを画面右下に追加する関数
+function addLog(msg) {
+    console.log(msg);
+    debugLogs.push(msg);
+    if (debugLogs.length > MAX_LOGS) debugLogs.shift();
+}
+
+// GitHubからフォルダ一覧を取得
 async function fetchCharacterNames() {
+    addLog("API: フォルダ確認中...");
     try {
         const response = await fetch(API_URL);
         const data = await response.json();
-        // フォルダのみを抽出して名前を返す
-        return data.filter(item => item.type === 'dir').map(item => item.name);
+        if (!Array.isArray(data)) throw new Error("API取得失敗");
+        const names = data.filter(item => item.type === 'dir').map(item => item.name);
+        addLog(`API: ${names.length}人発見`);
+        return names;
     } catch (e) {
-        console.error("キャラ名簿の取得に失敗:", e);
-        return []; 
+        addLog("API: エラー発生");
+        return ['shinji', 'reiya', 'makoto']; // 失敗時のバックアップ
     }
 }
 
-// 2. 名簿をもとに各フォルダのdata.jsを順次読み込む
+// 初期化と一括ロード
 async function initGame() {
     characterNames = await fetchCharacterNames();
     
     for (const name of characterNames) {
+        addLog(`LOAD: ${name}...`);
         await new Promise((resolve) => {
             const script = document.createElement('script');
             script.src = `characters/${name}/data.js`;
             script.onload = () => {
-                // data.js実行後、画像オブジェクトを作成して読み込む
                 const data = window.characterDb[name];
                 if (data && data.animations.idle) {
                     const img = new Image();
-                    img.onload = resolve;
-                    img.onerror = resolve;
+                    img.onload = () => {
+                        data.animations.idle.image = img;
+                        addLog(`${name} OK`);
+                        resolve();
+                    };
+                    img.onerror = () => {
+                        addLog(`${name} IMG-ERR`);
+                        resolve();
+                    };
                     img.src = data.animations.idle.imagePath;
-                    data.animations.idle.image = img;
                 } else {
+                    addLog(`${name} DATA-ERR`);
                     resolve();
                 }
             };
-            script.onerror = resolve;
+            script.onerror = () => {
+                addLog(`${name} JS-ERR`);
+                resolve();
+            };
             document.head.appendChild(script);
         });
     }
+    addLog("READY!");
     requestAnimationFrame(gameLoop);
 }
 
-// 3. 操作イベント
+// 操作
 function handlePress(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     const x = (clientX - rect.left) * (640 / rect.width);
@@ -86,7 +111,7 @@ canvas.addEventListener('touchstart', e => {
     handlePress(e.touches[0].clientX, e.touches[0].clientY);
 }, { passive: true });
 
-// 4. ループ
+// ループ
 function gameLoop(timestamp) {
     if (timestamp - lastUpdateTime > 1000 / fps) {
         frameIndex++;
@@ -108,7 +133,6 @@ function gameLoop(timestamp) {
         ctx.textAlign = "center";
         ctx.fillText(data.name, 320, 80);
         
-        // 4倍サイズ（256px）で描画
         ctx.drawImage(anim.image, currentFrame * 64, 0, 64, 64, 192, 120, 256, 256);
     }
 
@@ -120,6 +144,15 @@ function gameLoop(timestamp) {
         ctx.font = "bold 40px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(btn.text, btn.x + btn.w/2, btn.y + btn.h/2 + 15);
+    });
+
+    // --- デバッグログ描画（右下・赤文字） ---
+    ctx.fillStyle = "red";
+    ctx.font = "14px monospace";
+    ctx.textAlign = "right";
+    debugLogs.forEach((log, index) => {
+        const y = 460 - (debugLogs.length - 1 - index) * 20;
+        ctx.fillText(log, 620, y);
     });
 
     requestAnimationFrame(gameLoop);
