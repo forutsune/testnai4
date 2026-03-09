@@ -1,203 +1,128 @@
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
 
-const BASE_WIDTH = 64;
-const BASE_HEIGHT = 48;
+// --- 【重要】ここを自分の環境に書き換えてください ---
+const GITHUB_USER = 'あなたのユーザー名';
+const GITHUB_REPO = 'リポジトリ名';
+// ----------------------------------------------
 
-let currentScale = 1;
+const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/characters`;
 
-const bg = new Image();
-bg.src = "background.png";
+window.characterDb = {};
+let characterNames = [];
+let charIndex = 0;
+let frameIndex = 0;
+let lastUpdateTime = 0;
+const fps = 10;
 
-const CHARACTER_SCALE = 0.375; // 背景の半分サイズ
-const Y_OFFSET = 10; // 足元微調整
+const bgImage = new Image();
+bgImage.src = 'background.png';
 
-// 入力状態
-const input = { left: false, right: false };
-let activeCharacterIndex = 0;
-const characters = [];
-
-// キーボード操作
-window.addEventListener("keydown", e => {
-  if (e.key === "ArrowLeft") input.left = true;
-  if (e.key === "ArrowRight") input.right = true;
-});
-window.addEventListener("keyup", e => {
-  if (e.key === "ArrowLeft") input.left = false;
-  if (e.key === "ArrowRight") input.right = false;
-});
-
-// スマホボタン
-document.getElementById("left").addEventListener("touchstart", () => input.left = true);
-document.getElementById("left").addEventListener("touchend", () => input.left = false);
-document.getElementById("right").addEventListener("touchstart", () => input.right = true);
-document.getElementById("right").addEventListener("touchend", () => input.right = false);
-
-// 操作キャラ切替
-document.getElementById("switchBtn").addEventListener("click", () => {
-  activeCharacterIndex = (activeCharacterIndex + 1) % characters.length;
-});
-
-// リサイズ
-function resize() {
-  const screenW = window.innerWidth;
-  const screenH = window.innerHeight;
-
-  const scale = Math.floor(Math.min(screenW / BASE_WIDTH, screenH / BASE_HEIGHT));
-
-  canvas.width = BASE_WIDTH * scale;
-  canvas.height = BASE_HEIGHT * scale;
-  currentScale = scale;
-
-  ctx.imageSmoothingEnabled = false;
-  draw();
-}
-window.addEventListener("resize", resize);
-
-// 背景描画
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bg, 0, 0, BASE_WIDTH, BASE_HEIGHT, 0, 0, canvas.width, canvas.height);
-}
-
-// キャラクタークラス
-class Character {
-  constructor(x, y, idleImg, data) {
-    this.x = x;
-    this.y = y;
-    this.idleImg = idleImg; // 待機画像
-    this.moveImg = null;    // 移動画像（loadCharacterで代入）
-    this.data = data;
-
-    this.frame = 0;
-    this.timer = 0;
-    this.dir = 1; // 1:右, -1:左
-    this.state = "idle"; // "idle" または "move"
-  }
-
-  getWidth() {
-    // 現在の状態のアニメーション設定から幅を取得
-    return this.data[this.state].frameWidth * currentScale * CHARACTER_SCALE;
-  }
-
-  update(isActive = false) {
-    const prevState = this.state;
-
-    // 状態切替
-    if (isActive && (input.left || input.right)) {
-      this.state = "move";
-    } else {
-      this.state = "idle";
-    }
-
-    // 状態が変わった瞬間にアニメーションを最初から再生
-    if (prevState !== this.state) {
-      this.frame = 0;
-      this.timer = 0;
-    }
-
-    // 入力による移動
-    if (isActive) {
-      if (input.left) {
-        this.x -= this.data.moveSpeed * currentScale;
-        this.dir = -1;
-      }
-      if (input.right) {
-        this.x += this.data.moveSpeed * currentScale;
-        this.dir = 1;
-      }
-    }
-
-    // アニメ更新
-    const anim = this.data[this.state];
-    this.timer++;
-    if (this.timer >= anim.speed) {
-      this.timer = 0;
-      this.frame = (this.frame + 1) % anim.frames;
-    }
-
-    // 端制御
-    const half = this.getWidth() / 2;
-    const minX = -half;
-    const maxX = canvas.width - half;
-    if (this.x < minX) this.x = minX;
-    if (this.x > maxX) this.x = maxX;
-  }
-
-  draw() {
-    const anim = this.data[this.state];
-    const fw = anim.frameWidth;
-    const fh = anim.frameHeight;
-    const scale = currentScale * CHARACTER_SCALE;
-
-    // 描画する画像を選択（move中でmoveImgがあればそれを使う）
-    const currentImg = (this.state === "move" && this.moveImg) ? this.moveImg : this.idleImg;
-
-    ctx.save();
-    // キャラクターの中心（足元基準）で反転させるための座標計算
-    ctx.translate(this.x + (fw * scale) / 2, this.y);
-    ctx.scale(this.dir, 1);
-
-    ctx.drawImage(
-      currentImg,
-      this.frame * fw, 0, fw, fh,
-      -(fw * scale) / 2, 0,
-      fw * scale, fh * scale
-    );
-
-    ctx.restore();
-  }
-}
-
-// キャラクター読み込み
-function loadCharacter(path, x, y) {
-  return fetch(`${path}/data.json`)
-    .then(res => res.json())
-    .then(data => {
-      const idleImg = new Image();
-      idleImg.src = `${path}/idle.png`;
-
-      const moveImg = new Image();
-      moveImg.src = `${path}/move.png`;
-
-      return new Promise(resolve => {
-        let loadedCount = 0;
-        const checkLoaded = () => {
-          loadedCount++;
-          if (loadedCount === 2) {
-            const c = new Character(x, y, idleImg, data);
-            c.moveImg = moveImg;
-            resolve(c);
-          }
-        };
-        idleImg.onload = checkLoaded;
-        moveImg.onload = checkLoaded;
-      });
-    });
-}
-
-// ゲーム開始
-bg.onload = async () => {
-  resize();
-
-  const groundY = BASE_HEIGHT * currentScale;
-  // 基準となる高さ（64ピクセル）
-  const charHeight = 64 * currentScale * CHARACTER_SCALE;
-
-  const makoto = await loadCharacter("characters/makoto", 12 * currentScale, groundY - charHeight - Y_OFFSET * currentScale);
-  const masa = await loadCharacter("characters/masa", 36 * currentScale, groundY - charHeight - Y_OFFSET * currentScale);
-
-  characters.push(makoto, masa);
-
-  loop();
+const buttons = {
+    left:  { x: 20,  y: 200, w: 60, h: 80, text: "＜" },
+    right: { x: 560, y: 200, w: 60, h: 80, text: "＞" }
 };
 
-// メインループ
-function loop() {
-  draw();
-  // 更新処理
-  characters.forEach((c, i) => c.update(i === activeCharacterIndex));
-  // 描画処理
-  characters.forEach(c => c.draw());
-  requestAnimationFrame(loop);
+// 1. GitHub APIからフォルダ名一覧を取得
+async function fetchCharacterNames() {
+    try {
+        const response = await fetch(API_URL);
+        const data = await response.json();
+        // フォルダのみを抽出して名前を返す
+        return data.filter(item => item.type === 'dir').map(item => item.name);
+    } catch (e) {
+        console.error("キャラ名簿の取得に失敗:", e);
+        return []; 
+    }
 }
+
+// 2. 名簿をもとに各フォルダのdata.jsを順次読み込む
+async function initGame() {
+    characterNames = await fetchCharacterNames();
+    
+    for (const name of characterNames) {
+        await new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.src = `characters/${name}/data.js`;
+            script.onload = () => {
+                // data.js実行後、画像オブジェクトを作成して読み込む
+                const data = window.characterDb[name];
+                if (data && data.animations.idle) {
+                    const img = new Image();
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                    img.src = data.animations.idle.imagePath;
+                    data.animations.idle.image = img;
+                } else {
+                    resolve();
+                }
+            };
+            script.onerror = resolve;
+            document.head.appendChild(script);
+        });
+    }
+    requestAnimationFrame(gameLoop);
+}
+
+// 3. 操作イベント
+function handlePress(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (clientX - rect.left) * (640 / rect.width);
+    const y = (clientY - rect.top) * (480 / rect.height);
+
+    if (x >= buttons.left.x && x <= buttons.left.x + buttons.left.w &&
+        y >= buttons.left.y && y <= buttons.left.y + buttons.left.h) {
+        charIndex = (charIndex - 1 + characterNames.length) % characterNames.length;
+    }
+    if (x >= buttons.right.x && x <= buttons.right.x + buttons.right.w &&
+        y >= buttons.right.y && y <= buttons.right.y + buttons.right.h) {
+        charIndex = (charIndex + 1) % characterNames.length;
+    }
+}
+
+canvas.addEventListener('mousedown', e => handlePress(e.clientX, e.clientY));
+canvas.addEventListener('touchstart', e => {
+    handlePress(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+
+// 4. ループ
+function gameLoop(timestamp) {
+    if (timestamp - lastUpdateTime > 1000 / fps) {
+        frameIndex++;
+        lastUpdateTime = timestamp;
+    }
+
+    ctx.clearRect(0, 0, 640, 480);
+    if (bgImage.complete) ctx.drawImage(bgImage, 0, 0, 640, 480);
+
+    const currentId = characterNames[charIndex];
+    const data = window.characterDb[currentId];
+
+    if (data && data.animations.idle.image) {
+        const anim = data.animations.idle;
+        const currentFrame = frameIndex % anim.frameCount;
+        
+        ctx.fillStyle = "white";
+        ctx.font = "bold 32px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(data.name, 320, 80);
+        
+        // 4倍サイズ（256px）で描画
+        ctx.drawImage(anim.image, currentFrame * 64, 0, 64, 64, 192, 120, 256, 256);
+    }
+
+    // ボタン描画
+    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+    [buttons.left, buttons.right].forEach(btn => {
+        ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
+        ctx.fillStyle = "white";
+        ctx.font = "bold 40px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(btn.text, btn.x + btn.w/2, btn.y + btn.h/2 + 15);
+    });
+
+    requestAnimationFrame(gameLoop);
+}
+
+initGame();
