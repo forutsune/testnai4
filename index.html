@@ -1,75 +1,16 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>test</title>
-
-  <style>
-    body {
-      margin: 0;
-      background: #000;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-    }
-    canvas {
-      image-rendering: pixelated;
-    }
-
-    #controls {
-      position: fixed;
-      bottom: 80px;
-      left: 20px;
-      display: flex;
-      gap: 12px;
-    }
-
-    #controls button {
-      width: 96px;
-      height: 96px;
-      font-size: 32px;
-    }
-
-#charSwitch {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-}
-
-#switchBtn {
-  padding: 8px 12px;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-    #game {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      background: #eee;
-      overflow: hidden;
-    }
-
-
-
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>新聞部RPG - キャラ選択</title>
+    <style>
+        body { margin: 0; background: #222; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        canvas { background: #000; touch-action: none; max-width: 100%; max-height: 100%; }
+    </style>
 </head>
 <body>
-
-  <canvas id="game"></canvas>
-
-  <div id="controls">
-    <button id="left">◀</button>
-    <button id="right">▶</button>
-  </div>
-
-  <div id="charSwitch">
-    <button id="switchBtn">キャラ切替</button>
-  </div>
-
-  <script src="main.js"></script>
-
+    <canvas id="game-canvas" width="640" height="480"></canvas>
+    <script src="main.js"></script>
 </body>
 </html>
