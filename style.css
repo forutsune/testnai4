@@ -45,11 +45,17 @@ body {
 }
 
 /* キャラクターの見た目（赤枠テスト用） */
-#character, #enemy {
+#character,
+#enemy {
+    position: absolute;
+    top: 500px;
+}
+#enemy {
     width: var(--w);
     height: var(--h);
     transform: scale(var(--scale));
     image-rendering: pixelated;
+    background-image: url('makoto.png');
     background-repeat: no-repeat;
     background-size: auto 100%;
     /* 画像がない時でも場所がわかるように、少し色をつけておきます */
