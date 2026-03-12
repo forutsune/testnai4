@@ -3,15 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>新聞部RPG - キャラ選択</title>
-    <style>
-        body { margin: 0; background: #222; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-        canvas { background: #000; touch-action: none; max-width: 100%; max-height: 100%; }
-        <link rel="stylesheet" href="style.css">
-    </style>
+    <title>Action Game - Makoto</title>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-    <canvas id="game-canvas" width="640" height="480"></canvas>
-    <script src="main.js"></script>
+    <div id="game-viewport">
+        <div id="char-container">
+            <div id="character"></div>
+        </div>
+
+        <div id="enemy"></div>
+
+        <div class="ui-root">
+            <div class="d-pad">
+                <button id="btnLeft" class="btn">◀︎</button>
+                <button id="btnRight" class="btn">▶︎</button>
+            </div>
+
+            <div class="actions">
+                <button id="btnA" class="btn">A</button>
+                <button id="btnB" class="btn">B</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="main.js"></script>
 </body>
 </html>
