@@ -1,3 +1,6 @@
+body {
+    background-color: red !important;
+}
 /* 変数定義：ハイフンは必ず半角2本「--」です */
 :root {
     --w: 64px;
