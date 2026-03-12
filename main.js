@@ -1,6 +1,32 @@
 // キャラクターデータの読み込み（パスに注意してください）
 import { characterData as player } from './characters/makoto/data.js';
 
+// main.js の最初の方
+async function initSelector() {
+    try {
+        // GitHub Pages上にあるJSONを取得
+        const response = await fetch('./characters/list.json');
+        const characterList = await response.json();
+
+        const optionsContainer = document.getElementById('char-options');
+        
+        characterList.forEach(char => {
+            const btn = document.createElement('button');
+            btn.className = 'select-btn';
+            btn.innerHTML = `
+                <div class="char-icon" style="background-image: url('characters/${char.id}/idle.png')"></div>
+                <span>${char.id}</span>
+            `;
+            btn.onclick = () => loadCharacter(char.id);
+            optionsContainer.appendChild(btn);
+        });
+    } catch (e) {
+        console.error("リストの取得に失敗…", e);
+    }
+}
+
+initSelector();
+
 // --- 要素の取得 ---
 const viewport = document.getElementById('game-viewport');
 const container = document.getElementById('char-container');
