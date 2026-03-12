@@ -1,40 +1,111 @@
-/* 余計な隙間をなくして、背景を真っ暗にします */
+/* 変数定義：ハイフンは必ず半角2本「--」です */
+:root {
+    --w: 64px;
+    --h: 64px;
+    --scale: 6;
+}
+
+/* 全体のレイアウト */
 body {
     margin: 0;
-    padding: 0;
-    background-color: #1a1a1a; /* 落ち着いたダークグレー */
-    color: #ffffff;
-    font-family: 'Helvetica Neue', Arial, sans-serif;
+    background-color: #222;
     display: flex;
-    flex-direction: column;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
     height: 100vh;
     overflow: hidden;
+    font-family: sans-serif;
+    /* スマホでの誤操作防止 */
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
-/* ゲームを表示する枠の設定 */
-#game-container {
+/* ゲーム画面の土台 */
+#game-viewport {
     position: relative;
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
-    border: 4px solid #444;
-    border-radius: 8px;
-    background-color: #000;
+    width: 1280px;
+    height: 960px;
+    background-color: #aaa;
+    background-image: url('background.png');
+    background-size: cover;
+    background-position: center;
+    image-rendering: pixelated;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 0 40px rgba(0,0,0,0.5);
 }
 
-/* キャンバスを画面に合わせてレスポンシブにします */
-canvas {
-    display: block;
-    max-width: 100vw;
-    max-height: 80vh;
-    image-rendering: pixelated; /* ドット絵をくっきり表示させる魔法の言葉です */
+/* キャラクターと敵を動かすためのコンテナ */
+#char-container, #enemy {
+    position: absolute;
+    top: 500px;
+    /* JSでここ（left）の数値を書き換えて動かします */
+    left: 0; 
+}
+
+/* キャラクターの見た目（赤枠テスト用） */
+#character, #enemy {
+    width: var(--w);
+    height: var(--h);
+    transform: scale(var(--scale));
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+    background-size: auto 100%;
+    /* 画像がない時でも場所がわかるように、少し色をつけておきます */
+    background-color: rgba(255, 0, 0, 0.3);
+}
+
+/* 左右反転 */
+.flip {
+    transform: scale(var(--scale)) scaleX(-1) !important;
+}
+
+/* コマ割りアニメーションの定義 */
+@keyframes play-1 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -1) 0; } }
+@keyframes play-2 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -2) 0; } }
+@keyframes play-3 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -3) 0; } }
+@keyframes play-4 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -4) 0; } }
+@keyframes play-5 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -5) 0; } }
+@keyframes play-6 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -6) 0; } }
+@keyframes play-7 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -7) 0; } }
+
+/* UI（ボタン関係） */
+.ui-root {
+    position: absolute;
+    bottom: 60px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 60px;
+    box-sizing: border-box;
+    z-index: 100; /* ボタンが一番上にくるように */
+}
+
+/* style.css の該当箇所をこれに差し替え */
+
+.btn {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: none;
+    color: white;
+    font-size: 3rem;
+    font-weight: bold;
+    background: #555;
+    box-shadow: 0 12px #222;
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    /* アニメーションを滑らかにするなら追加 */
+    transition: transform 0.05s, box-shadow 0.05s;
 }
 
-/* デバッグ用や説明用のテキストが必要な場合に */
-.info-text {
-    margin-top: 15px;
-    font-size: 14px;
-    color: #888;
-    text-align: center;
+#btnA { background: #e74c3c; box-shadow: 0 12px #c0392b; }
+#btnB { background: #3498db; box-shadow: 0 12px #2980b9; }
+
+/* :active（マウス用）と .active（JS/スマホ用）の両方に対応 */
+.btn:active, .btn.active {
+    transform: translateY(8px) !important;
+    box-shadow: 0 4px rgba(0,0,0,0.5) !important;
 }
