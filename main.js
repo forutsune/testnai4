@@ -1,161 +1,227 @@
-const canvas = document.getElementById('game-canvas');
-const ctx = canvas.getContext('2d');
-ctx.imageSmoothingEnabled = false;
+// キャラクターデータの読み込み（パスに注意してください）
+import { characterData as player } from './characters/makoto/data.js';
 
-// --- 【重要】ここを自分の環境に書き換えてください ---
-const GITHUB_USER = 'forutsune';
-const GITHUB_REPO = 'testnai4';
-// ----------------------------------------------
+// --- 要素の取得 ---
+const viewport = document.getElementById('game-viewport');
+const container = document.getElementById('char-container');
+const char = document.getElementById('character');
+const enemy = document.getElementById('enemy');
 
-const API_URL = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/characters`;
+// --- 変数管理 ---
+let posX = 200;
+let enemyPosX = 1000;
+let velocityX = 0;
+let inputDir = 0;
+let lastInputDir = 0;
+let isActing = false;
+let isAttackPressed = false;
+let wasMoving = false;
+let assetsLoaded = false;
+let walkTimer = null;
+let stopTimer = null;
 
-window.characterDb = {};
-let characterNames = [];
-let charIndex = 0;
-let frameIndex = 0;
-let lastUpdateTime = 0;
-const fps = 10;
+// --- 画像のプリロード（読み込み完了までループを回さない） ---
+const preloadImages = Object.values(player.animations).map(anim => anim.src);
+Promise.all(preloadImages.map(src => new Promise(resolve => {
+    const img = new Image();
+    img.src = src;
+    img.onload = resolve;
+    img.onerror = resolve;
+}))).then(() => {
+    assetsLoaded = true;
+    console.log("全素材の読み込みが完了しました！");
+    updateState('idle'); // 最初の状態をセット
+    update(); // メインループ開始
+});
 
-// デバッグログ用
-let debugLogs = [];
-const MAX_LOGS = 5;
+// --- 画面サイズ調整 ---
+function setScale() {
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 960);
+    viewport.style.transform = `scale(${scale})`;
+}
+window.addEventListener('resize', setScale);
+setScale();
 
-const bgImage = new Image();
-bgImage.src = 'background.png';
+// --- 状態更新（アニメーション切り替え） ---
+function updateState(stateKey) {
+    if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
+    if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
 
-const buttons = {
-    left:  { x: 20,  y: 200, w: 60, h: 80, text: "＜" },
-    right: { x: 560, y: 200, w: 60, h: 80, text: "＞" }
+    const config = player.animations[stateKey];
+    if (!config || !char) return;
+
+    // 画像とアニメーションを適用
+    char.style.backgroundImage = `url("${config.src}")`;
+    const fillMode = config.loop ? 'infinite' : 'forwards';
+    char.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
+    
+    // 現在の状態をデータ属性に保存
+    char.dataset.state = stateKey;
+}
+
+// --- メインループ ---
+function update() {
+    if (!assetsLoaded) return;
+
+    const currentState = char.dataset.state;
+
+    // 攻撃終了時の移動割り込み
+    if (isActing && currentState === 'attackEnd' && inputDir !== 0) {
+        isActing = false;
+        if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+        updateState('walkStart');
+    }
+
+    // 移動可能かチェック（アクション中じゃない、またはジャンプ中ならOK）
+    const canMove = !isActing || currentState === 'jump';
+
+    if (canMove) {
+        if (inputDir !== 0) {
+            // 切り返し時のアニメーション
+            if (inputDir !== lastInputDir && currentState !== 'jump') {
+                updateState('walkStart');
+                walkTimer = setTimeout(() => {
+                    if (!isActing && inputDir !== 0) updateState('walkLoop');
+                }, 200);
+            }
+            velocityX += inputDir * 1.5;
+            char.classList.toggle('flip', inputDir === -1);
+        } else {
+            velocityX *= 0.7; // 入力なしで減速
+        }
+    }
+    
+    lastInputDir = inputDir;
+    velocityX *= 0.9; // 摩擦
+    posX += velocityX;
+
+    // 画面端の制限
+    const margin = 100;
+    if (posX < margin) posX = margin;
+    if (posX > 1280 - margin) posX = 1280 - margin;
+
+    // 位置を画面に反映
+    container.style.left = posX + "px";
+    enemy.style.left = enemyPosX + "px";
+
+    // アニメーションの自動切り替え（待機・走り）
+    if (!isActing) {
+        const speed = Math.abs(velocityX);
+        if (currentState !== 'jump') {
+            if (speed > 1) {
+                if (currentState !== 'walkStart' && currentState !== 'walkLoop') {
+                    updateState('walkStart');
+                    walkTimer = setTimeout(() => {
+                        if (!isActing && inputDir !== 0) updateState('walkLoop');
+                    }, 200);
+                }
+            } else {
+                if (currentState !== 'idle') updateState('idle');
+            }
+        }
+    }
+
+    requestAnimationFrame(update);
+}
+
+// --- アクション処理 ---
+async function runAttack() {
+    const currentState = char.dataset.state;
+    if (isActing && currentState !== 'jump') return; 
+
+    const isInAir = currentState === 'jump';
+    isActing = true;
+    const isFlipped = char.classList.contains('flip');
+
+    if (isInAir) {
+        // 空中攻撃
+        updateState('jumpattack');
+        await new Promise(r => setTimeout(r, 400));
+    } else {
+        // 地上攻撃（溜め）
+        if (Math.abs(velocityX) <= 1) {
+            updateState('attackStart');
+            await new Promise(r => setTimeout(r, 400));
+        }
+        posX += isFlipped ? -40 : 40;
+        updateState('attackLoop');
+
+        let loopCount = 0;
+        while (isAttackPressed || loopCount < 1) {
+            await new Promise(r => setTimeout(r, 300));
+            loopCount++;
+        }
+        updateState('attackEnd');
+        await new Promise(r => setTimeout(r, 300));
+    }
+
+    isActing = false;
+    updateState(inputDir !== 0 ? 'walkLoop' : 'idle');
+}
+
+function runStopAction() {
+    if (isActing) return;
+    isActing = true;
+    updateState('attackEnd');
+    stopTimer = setTimeout(() => {
+        isActing = false;
+        stopTimer = null;
+        updateState(inputDir !== 0 ? 'walkStart' : 'idle');
+    }, 300);
+}
+
+async function runJump() {
+    if (isActing) return;
+    isActing = true;
+    updateState('jump');
+    await new Promise(r => setTimeout(r, 500));
+    isActing = false;
+    updateState(inputDir !== 0 ? 'walkStart' : 'idle');
+}
+
+// --- ボタンイベント登録 ---
+// main.js の setupBtn 関数を以下に書き換え
+
+const setupBtn = (id, downAction, upAction) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    const start = (e) => {
+        e.preventDefault();
+        el.classList.add('active'); // 凹ませる
+        downAction();
+    };
+    
+    const stop = (e) => {
+        e.preventDefault();
+        el.classList.remove('active'); // 戻す
+        if (upAction) upAction();
+    };
+
+    // マウス操作
+    el.addEventListener('mousedown', start);
+    window.addEventListener('mouseup', stop); // 画面外で離しても戻るようにwindowに登録
+
+    // タッチ操作
+    el.addEventListener('touchstart', start, {passive: false});
+    el.addEventListener('touchend', stop);
+    el.addEventListener('touchcancel', stop); // 電話がかかってきた時などの対策
 };
 
-// ログを画面右下に追加する関数
-function addLog(msg) {
-    console.log(msg);
-    debugLogs.push(msg);
-    if (debugLogs.length > MAX_LOGS) debugLogs.shift();
-}
+// 左右ボタン
+setupBtn('btnLeft',  () => inputDir = -1, () => inputDir = 0);
+setupBtn('btnRight', () => inputDir = 1,  () => inputDir = 0);
 
-// GitHubからフォルダ一覧を取得
-async function fetchCharacterNames() {
-    addLog("API: フォルダ確認中...");
-    try {
-        const response = await fetch(API_URL);
-        const data = await response.json();
-        if (!Array.isArray(data)) throw new Error("API取得失敗");
-        const names = data.filter(item => item.type === 'dir').map(item => item.name);
-        addLog(`API: ${names.length}人発見`);
-        return names;
-    } catch (e) {
-        addLog("API: エラー発生");
-        return ['shinji', 'reiya', 'makoto']; // 失敗時のバックアップ
-    }
-}
+// 攻撃ボタン
+setupBtn('btnA', () => { 
+    isAttackPressed = true; 
+    runAttack(); 
+}, () => isAttackPressed = false);
 
-// 初期化と一括ロード
-async function initGame() {
-    characterNames = await fetchCharacterNames();
-    
-    for (const name of characterNames) {
-        addLog(`LOAD: ${name}...`);
-        await new Promise((resolve) => {
-            const script = document.createElement('script');
-            script.src = `characters/${name}/data.js`;
-            script.onload = () => {
-                const data = window.characterDb[name];
-                if (data && data.animations.idle) {
-                    const img = new Image();
-                    img.onload = () => {
-                        data.animations.idle.image = img;
-                        addLog(`${name} OK`);
-                        resolve();
-                    };
-                    img.onerror = () => {
-                        addLog(`${name} IMG-ERR`);
-                        resolve();
-                    };
-                    img.src = data.animations.idle.imagePath;
-                } else {
-                    addLog(`${name} DATA-ERR`);
-                    resolve();
-                }
-            };
-            script.onerror = () => {
-                addLog(`${name} JS-ERR`);
-                resolve();
-            };
-            document.head.appendChild(script);
-        });
-    }
-    addLog("READY!");
-    requestAnimationFrame(gameLoop);
-}
+// ジャンプボタン
+setupBtn('btnB', () => {
+    runJump();
+});
 
-// 操作
-function handlePress(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const x = (clientX - rect.left) * (640 / rect.width);
-    const y = (clientY - rect.top) * (480 / rect.height);
-
-    if (x >= buttons.left.x && x <= buttons.left.x + buttons.left.w &&
-        y >= buttons.left.y && y <= buttons.left.y + buttons.left.h) {
-        charIndex = (charIndex - 1 + characterNames.length) % characterNames.length;
-    }
-    if (x >= buttons.right.x && x <= buttons.right.x + buttons.right.w &&
-        y >= buttons.right.y && y <= buttons.right.y + buttons.right.h) {
-        charIndex = (charIndex + 1) % characterNames.length;
-    }
-}
-
-canvas.addEventListener('mousedown', e => handlePress(e.clientX, e.clientY));
-canvas.addEventListener('touchstart', e => {
-    handlePress(e.touches[0].clientX, e.touches[0].clientY);
-}, { passive: true });
-
-// ループ
-function gameLoop(timestamp) {
-    if (timestamp - lastUpdateTime > 1000 / fps) {
-        frameIndex++;
-        lastUpdateTime = timestamp;
-    }
-
-    ctx.clearRect(0, 0, 640, 480);
-    if (bgImage.complete) ctx.drawImage(bgImage, 0, 0, 640, 480);
-
-    const currentId = characterNames[charIndex];
-    const data = window.characterDb[currentId];
-
-    if (data && data.animations.idle.image) {
-        const anim = data.animations.idle;
-        const currentFrame = frameIndex % anim.frameCount;
-        
-        ctx.fillStyle = "white";
-        ctx.font = "bold 32px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(data.name, 320, 80);
-        
-        ctx.drawImage(anim.image, currentFrame * 64, 0, 64, 64, 192, 120, 256, 256);
-    }
-
-    // ボタン描画
-    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-    [buttons.left, buttons.right].forEach(btn => {
-        ctx.fillRect(btn.x, btn.y, btn.w, btn.h);
-        ctx.fillStyle = "white";
-        ctx.font = "bold 40px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(btn.text, btn.x + btn.w/2, btn.y + btn.h/2 + 15);
-    });
-
-    // --- デバッグログ描画（右下・赤文字） ---
-    ctx.fillStyle = "red";
-    ctx.font = "14px monospace";
-    ctx.textAlign = "right";
-    debugLogs.forEach((log, index) => {
-        const y = 460 - (debugLogs.length - 1 - index) * 20;
-        ctx.fillText(log, 620, y);
-    });
-
-    requestAnimationFrame(gameLoop);
-}
-
-initGame();
+// 右クリックメニュー禁止
+window.addEventListener('contextmenu', (e) => e.preventDefault());
