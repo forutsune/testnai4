@@ -1,11 +1,9 @@
-/* 変数定義：ハイフンは必ず半角2本「--」です */
 :root {
     --w: 64px;
     --h: 64px;
     --scale: 6;
 }
 
-/* 全体のレイアウト */
 body {
     margin: 0;
     background-color: #222;
@@ -15,13 +13,8 @@ body {
     height: 100vh;
     overflow: hidden;
     font-family: sans-serif;
-    /* スマホでの誤操作防止 */
-    touch-action: none;
-    -webkit-user-select: none;
-    user-select: none;
 }
 
-/* ゲーム画面の土台 */
 #game-viewport {
     position: relative;
     width: 1280px;
@@ -36,47 +29,98 @@ body {
     box-shadow: 0 0 40px rgba(0,0,0,0.5);
 }
 
-/* キャラクターと敵を動かすためのコンテナ */
-#char-container, #enemy {
-    position: absolute;
-    top: 500px;
-    /* JSでここ（left）の数値を書き換えて動かします */
-    left: 0; 
-}
-
-/* キャラクターの見た目（赤枠テスト用） */
-#character,
+#char-container,
 #enemy {
     position: absolute;
     top: 500px;
 }
+
 #enemy {
     width: var(--w);
     height: var(--h);
     transform: scale(var(--scale));
     image-rendering: pixelated;
-    background-image: url('makoto.png');
+    background-image: url('reiya.png');
     background-repeat: no-repeat;
-    background-size: auto 100%;
-    /* 画像がない時でも場所がわかるように、少し色をつけておきます */
-    background-color: rgba(255, 0, 0, 0.3);
+    animation: play-6 0.6s steps(6) infinite;
+    transition: filter 0.1s;
 }
 
-/* 左右反転 */
+#enemy.face-left {
+    background-image: url('reiya_left.png');
+}
+
+#enemy.hit {
+    background-image: url('reiya_hit.png') !important;
+    animation: play-2 0.2s steps(2) infinite !important;
+}
+
+#enemy.face-left.hit {
+    background-image: url('reiya_hit_left.png') !important;
+    animation: play-2 0.2s steps(2) infinite !important;
+}
+
+#character {
+    width: var(--w);
+    height: var(--h);
+    transform: scale(var(--scale));
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+    background-size: auto 100%;
+}
+
+.idle {
+    background-image: url('Dark_ma.png');
+    animation: play-6 0.6s steps(6) infinite;
+}
+
+.walk-start {
+    background-image: url('Dark_ma_rightstart.png');
+    animation: play-2 0.2s steps(2) forwards;
+}
+
+.walk-loop {
+    background-image: url('Dark_ma_right.png');
+    animation: play-7 0.7s steps(7) infinite;
+}
+
+.jump {
+    background-image: url('Dark_ma_jump.png');
+    animation: play-5 0.5s steps(5) forwards;
+}
+
+.attack-start {
+    background-image: url('Dark_ma_start.png');
+    animation: play-4 0.4s steps(4) forwards;
+}
+
+.attack-loop {
+    background-image: url('Dark_ma_loop.png');
+    animation: play-5 0.5s steps(5) infinite;
+}
+
+.attack-end {
+    background-image: url('Dark_ma_end.png');
+    animation: play-3 0.3s steps(3) forwards;
+}
+
 .flip {
     transform: scale(var(--scale)) scaleX(-1) !important;
 }
 
-/* コマ割りアニメーションの定義 */
-@keyframes play-1 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -1) 0; } }
-@keyframes play-2 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -2) 0; } }
-@keyframes play-3 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -3) 0; } }
-@keyframes play-4 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -4) 0; } }
-@keyframes play-5 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -5) 0; } }
-@keyframes play-6 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -6) 0; } }
-@keyframes play-7 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -7) 0; } }
+.hit-effect {
+    filter: brightness(10) !important;
+}
 
-/* UI（ボタン関係） */
+/* アニメーション定義 */
+@keyframes play-7 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -7) 0; } }
+@keyframes play-6 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -6) 0; } }
+@keyframes play-5 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -5) 0; } }
+@keyframes play-4 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -4) 0; } }
+@keyframes play-3 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -3) 0; } }
+@keyframes play-2 { from { background-position: 0 0; } to { background-position: calc(var(--w) * -2) 0; } }
+
+/* UI操作パネル */
 .ui-root {
     position: absolute;
     bottom: 60px;
@@ -85,10 +129,7 @@ body {
     justify-content: space-between;
     padding: 0 60px;
     box-sizing: border-box;
-    z-index: 100; /* ボタンが一番上にくるように */
 }
-
-/* style.css の該当箇所をこれに差し替え */
 
 .btn {
     width: 140px;
@@ -100,18 +141,14 @@ body {
     font-weight: bold;
     background: #555;
     box-shadow: 0 12px #222;
-    cursor: pointer;
+    user-select: none;
     touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    /* アニメーションを滑らかにするなら追加 */
-    transition: transform 0.05s, box-shadow 0.05s;
 }
 
 #btnA { background: #e74c3c; box-shadow: 0 12px #c0392b; }
 #btnB { background: #3498db; box-shadow: 0 12px #2980b9; }
 
-/* :active（マウス用）と .active（JS/スマホ用）の両方に対応 */
-.btn:active, .btn.active {
-    transform: translateY(8px) !important;
-    box-shadow: 0 4px rgba(0,0,0,0.5) !important;
+.btn:active {
+    transform: translateY(8px);
+    box-shadow: 0 4px rgba(0,0,0,0.5);
 }
