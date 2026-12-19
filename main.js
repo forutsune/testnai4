@@ -235,8 +235,7 @@ async function runJump() {
     updateState('jump');
     await new Promise(r => setTimeout(r, 500));
     isActing = false;
-    // 着地後は初動(walkStart)を挟まず、そのまま走りループへ
-    updateState(inputDir !== 0 ? 'walkLoop' : 'idle');
+    updateState(inputDir !== 0 ? 'walkStart' : 'idle');
 }
 
 // --- ボタンイベント登録 ---
