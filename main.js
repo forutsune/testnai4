@@ -1,5 +1,9 @@
 // キャラクターデータの読み込み（パスに注意してください）
-import { characterData as player } from './characters/makoto/data.js';
+import { characterData as initialPlayer } from './characters/makoto/data.js';
+
+let player = initialPlayer;
+let currentCharacterId = 'makoto';
+let loadToken = 0;
 
 // main.js の最初の方
 async function initSelector() {
@@ -14,9 +18,11 @@ async function initSelector() {
         characterList.forEach(char => {
             const btn = document.createElement('button');
             btn.className = 'select-btn';
+            btn.dataset.characterId = char.id;
+            if (char.id === currentCharacterId) btn.classList.add('selected');
             btn.innerHTML = `
-                <div class="char-icon" style="background-image: url('characters/${char.id}/idle.png')"></div>
-                <span>${char.id}</span>
+                <div class="char-icon" style="background-image: url('${char.icon || `characters/${char.id}/idle.png`}')"></div>
+                <span>${char.name || char.id}</span>
             `;
             btn.onclick = () => loadCharacter(char.id);
             optionsContainer.appendChild(btn);
@@ -47,19 +53,45 @@ let assetsLoaded = false;
 let walkTimer = null;
 let stopTimer = null;
 
-// --- 画像のプリロード（読み込み完了までループを回さない） ---
-const preloadImages = Object.values(player.animations).map(anim => anim.src);
-Promise.all(preloadImages.map(src => new Promise(resolve => {
-    const img = new Image();
-    img.src = src;
-    img.onload = resolve;
-    img.onerror = resolve;
-}))).then(() => {
+// --- 画像のプリロード ---
+function preloadCharacter(data) {
+    const srcs = Object.values(data.animations).map(anim => anim.src);
+    return Promise.all(srcs.map(src => new Promise(resolve => {
+        const img = new Image();
+        img.src = src;
+        img.onload = resolve;
+        img.onerror = resolve;
+    })));
+}
+
+preloadCharacter(player).then(() => {
     assetsLoaded = true;
     console.log("全素材の読み込みが完了しました！");
     updateState('idle'); // 最初の状態をセット
     update(); // メインループ開始
 });
+
+// --- キャラ切り替え ---
+async function loadCharacter(id) {
+    if (id === currentCharacterId && assetsLoaded) return;
+    const token = ++loadToken;
+    try {
+        const mod = await import(`./characters/${id}/data.js`);
+        await preloadCharacter(mod.characterData);
+        if (token !== loadToken) return; // 途中で別のキャラが選ばれた
+        player = mod.characterData;
+        currentCharacterId = id;
+        isActing = false;
+        isAttackPressed = false;
+        velocityX = 0;
+        document.querySelectorAll('.select-btn').forEach(btn => {
+            btn.classList.toggle('selected', btn.dataset.characterId === id);
+        });
+        updateState('idle');
+    } catch (e) {
+        console.error("キャラの読み込みに失敗…", e);
+    }
+}
 
 // --- 画面サイズ調整 ---
 function setScale() {
@@ -88,7 +120,7 @@ function updateState(stateKey) {
 
 // --- メインループ ---
 function update() {
-    if (!assetsLoaded) return;
+    if (!assetsLoaded) { requestAnimationFrame(update); return; }
 
     const currentState = char.dataset.state;
 

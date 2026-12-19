@@ -120,3 +120,45 @@ body {
     from { background-position: 0 0; }
     to   { background-position: calc(var(--w) * -2) 0; }
 }
+
+/* キャラ選択 */
+#char-options {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 16px;
+    z-index: 10;
+}
+
+.select-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 18px;
+    border: 3px solid rgba(255,255,255,0.6);
+    border-radius: 16px;
+    background: rgba(0,0,0,0.45);
+    color: white;
+    font-size: 1.4rem;
+    font-weight: bold;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+}
+
+.select-btn.selected {
+    border-color: #ffd54d;
+    background: rgba(0,0,0,0.7);
+}
+
+.char-icon {
+    width: 64px;
+    height: 64px;
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+    background-size: auto 100%;
+    background-position: 0 0;
+}
