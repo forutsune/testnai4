@@ -48,7 +48,7 @@ function releaseDir(dir) {
 // --- アニメーション表示 ---
 function setState(next) {
     state = next;
-    const config = player.animations[next];
+    const config = player.animations[next] || (next === 'stop' ? player.animations.attackEnd : null);
     if (!config) return;
     char.style.backgroundImage = `url("${config.src}")`;
     // forwardsだと最終コマの先（空白）で止まって消えるので使わない
@@ -83,15 +83,27 @@ function enterWalkStart() {
     });
 }
 
+// 走ったあと止まる動き（end）-> 待機
+function enterStop() {
+    setState('stop');
+    schedule(TIMING.attackEnd, () => {
+        if (!airborne && !isAttacking()) returnToLocomotion();
+    });
+}
+
 // 地上での通常移動の状態決め（毎フレーム）
 function updateLocomotion() {
     const dir = inputDir();
     if (dir !== 0) {
-        const reversing = dir !== facing && (state === 'walkStart' || state === 'walkLoop');
+        const reversing = dir !== facing && (state === 'walkStart' || state === 'walkLoop' || state === 'stop');
         const starting = state === 'idle';
         facing = dir;
         if (reversing || starting) enterWalkStart();   // 切り返し・移動し始めは初動を挟む
-        else if (state !== 'walkStart' && state !== 'walkLoop') setState('walkLoop');
+        else if (state !== 'walkStart' && state !== 'walkLoop') { cancelSchedule(); setState('walkLoop'); }
+    } else if (state === 'walkStart' || state === 'walkLoop') {
+        enterStop();   // 走ったあと止まる動きに end を挟む
+    } else if (state === 'stop') {
+        // end再生中。そのまま待つ
     } else if (Math.abs(velocityX) <= 1 && state !== 'idle') {
         cancelSchedule();
         setState('idle');
