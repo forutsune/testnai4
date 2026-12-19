@@ -150,14 +150,18 @@ function startAttack() {
     }
 }
 
-// 空中攻撃 -> end -> (A長押しなら連続で空中攻撃 / 離してたら着地)
+// 空中攻撃 -> end -> (A長押しなら通常攻撃の連続へ / 離してたら着地)
 function startAirAttack() {
     setState('jumpattack');
     schedule(TIMING.jumpAttack, () => {
         setState('airAttackEnd');
         schedule(TIMING.attackEnd, () => {
-            if (attackHeld) startAirAttack();  // 長押しで連続攻撃
-            else land();
+            if (attackHeld) {                  // 長押しなら通常攻撃の連続と同じ
+                airborne = false;
+                enterAttackLoop(true);
+            } else {
+                land();
+            }
         });
     });
 }
