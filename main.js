@@ -111,11 +111,21 @@ function updateState(stateKey) {
 
     // 画像とアニメーションを適用
     char.style.backgroundImage = `url("${config.src}")`;
-    const fillMode = config.loop ? 'infinite' : 'forwards';
+    const fillMode = config.loop ? 'infinite' : 'backwards'; // forwardsだと最終コマの先(空白)で止まって消える
     char.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
     
     // 現在の状態をデータ属性に保存
     char.dataset.state = stateKey;
+
+    // 初動の後は必ず走りループへ（着地・停止後など、どこから入っても）
+    if (stateKey === 'walkStart') {
+        walkTimer = setTimeout(() => {
+            walkTimer = null;
+            if (!isActing && inputDir !== 0 && char.dataset.state === 'walkStart') {
+                updateState('walkLoop');
+            }
+        }, 200);
+    }
 }
 
 // --- メインループ ---
@@ -139,9 +149,6 @@ function update() {
             // 切り返し時のアニメーション
             if (inputDir !== lastInputDir && currentState !== 'jump') {
                 updateState('walkStart');
-                walkTimer = setTimeout(() => {
-                    if (!isActing && inputDir !== 0) updateState('walkLoop');
-                }, 200);
             }
             velocityX += inputDir * 1.5;
             char.classList.toggle('flip', inputDir === -1);
@@ -170,9 +177,6 @@ function update() {
             if (speed > 1) {
                 if (currentState !== 'walkStart' && currentState !== 'walkLoop') {
                     updateState('walkStart');
-                    walkTimer = setTimeout(() => {
-                        if (!isActing && inputDir !== 0) updateState('walkLoop');
-                    }, 200);
                 }
             } else {
                 if (currentState !== 'idle') updateState('idle');
