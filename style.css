@@ -51,7 +51,7 @@ body {
     background: #555;
     box-shadow: 0 12px #222;
     user-select: none;
-    touch-action: manipulation;
+    touch-action: none; /* 同時押しでスクロール等に化けないように */
 }
 
 #btnA { background: #e74c3c; box-shadow: 0 12px #c0392b; }
