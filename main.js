@@ -9,7 +9,8 @@ async function initSelector() {
         const characterList = await response.json();
 
         const optionsContainer = document.getElementById('char-options');
-        
+        if (!optionsContainer) return; // 選択UIがまだ無いので、まずはキャラ表示だけ
+
         characterList.forEach(char => {
             const btn = document.createElement('button');
             btn.className = 'select-btn';

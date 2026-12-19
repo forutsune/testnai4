@@ -61,3 +61,62 @@ body {
     transform: translateY(8px);
     box-shadow: 0 4px rgba(0,0,0,0.5);
 }
+
+/* キャラ表示（nanmo_test と同じ方式） */
+#char-container,
+#enemy {
+    position: absolute;
+    top: 500px;
+}
+
+#char-container { left: 200px; }
+#enemy { left: 1000px; }
+
+#character {
+    width: var(--w);
+    height: var(--h);
+    transform: scale(var(--scale));
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+    background-size: auto 100%;
+}
+
+.flip {
+    transform: scale(var(--scale)) scaleX(-1) !important;
+}
+
+.d-pad,
+.actions {
+    display: flex;
+    gap: 24px;
+}
+
+.btn.active {
+    transform: translateY(8px);
+    box-shadow: 0 4px rgba(0,0,0,0.5);
+}
+
+@keyframes play-7 {
+    from { background-position: 0 0; }
+    to   { background-position: calc(var(--w) * -7) 0; }
+}
+@keyframes play-6 {
+    from { background-position: 0 0; }
+    to   { background-position: calc(var(--w) * -6) 0; }
+}
+@keyframes play-5 {
+    from { background-position: 0 0; }
+    to   { background-position: calc(var(--w) * -5) 0; }
+}
+@keyframes play-4 {
+    from { background-position: 0 0; }
+    to   { background-position: calc(var(--w) * -4) 0; }
+}
+@keyframes play-3 {
+    from { background-position: 0 0; }
+    to   { background-position: calc(var(--w) * -3) 0; }
+}
+@keyframes play-2 {
+    from { background-position: 0 0; }
+    to   { background-position: calc(var(--w) * -2) 0; }
+}
