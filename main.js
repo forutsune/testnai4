@@ -229,6 +229,13 @@ setupBtn('btnRight', () => pressDir(1),  () => releaseDir(1));
 setupBtn('btnA', () => { attackHeld = true; startAttack(); }, () => { attackHeld = false; });
 setupBtn('btnB', () => startJump());
 window.addEventListener('contextmenu', (e) => e.preventDefault());
+// 長押しの文字選択（青いハンドル）をJS側でも止める
+document.addEventListener('selectstart', (e) => e.preventDefault());
+document.addEventListener('dragstart', (e) => e.preventDefault());
+document.addEventListener('selectionchange', () => {
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) sel.removeAllRanges();
+});
 
 // --- 画像プリロードとキャラ切替 ---
 function preloadCharacter(data) {
