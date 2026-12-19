@@ -48,7 +48,7 @@ function releaseDir(dir) {
 // --- アニメーション表示 ---
 function setState(next) {
     state = next;
-    const config = player.animations[next] || (next === 'stop' ? player.animations.attackEnd : null);
+    const config = player.animations[next] || ((next === 'stop' || next === 'airAttackEnd') ? player.animations.attackEnd : null);
     if (!config) return;
     char.style.backgroundImage = `url("${config.src}")`;
     // forwardsだと最終コマの先（空白）で止まって消えるので使わない
@@ -72,7 +72,7 @@ function cancelSchedule() {
 
 const isAttacking = () =>
     state === 'attackStart' || state === 'attackLoop' ||
-    state === 'attackEnd' || state === 'jumpattack';
+    state === 'attackEnd' || state === 'jumpattack' || state === 'airAttackEnd';
 
 // 初動を挟んで走りループへ（移動し始め・切り返しの時だけ）
 function enterWalkStart() {
@@ -139,16 +139,7 @@ function land() {
 function startAttack() {
     if (!assetsLoaded || isAttacking()) return;
     if (airborne) {
-        setState('jumpattack');
-        schedule(TIMING.jumpAttack, () => {
-            const remain = airEndsAt - performance.now();
-            if (remain > 0) {          // まだ空中ならジャンプ姿勢に戻って着地を待つ
-                setState('jump');
-                schedule(remain, land);
-            } else {
-                land();
-            }
-        });
+        startAirAttack();
         return;
     }
     if (Math.abs(velocityX) <= 1) {     // 止まってる時は溜めから
@@ -157,6 +148,18 @@ function startAttack() {
     } else {
         enterAttackLoop(true);
     }
+}
+
+// 空中攻撃 -> end -> (A長押しなら連続で空中攻撃 / 離してたら着地)
+function startAirAttack() {
+    setState('jumpattack');
+    schedule(TIMING.jumpAttack, () => {
+        setState('airAttackEnd');
+        schedule(TIMING.attackEnd, () => {
+            if (attackHeld) startAirAttack();  // 長押しで連続攻撃
+            else land();
+        });
+    });
 }
 
 function enterAttackLoop(first = false) {
