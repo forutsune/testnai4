@@ -8,10 +8,10 @@
     "id": "Dark_ma",
     "name": "Dark_ma",
     "icon": "characters/Dark_ma/Idle.png"
-  }
+  },
   {
     "id": "reiya",
     "name": "reiya",
-    "icon": "characters/reiya/Idle.png"
+    "icon": "characters/reiya/idle.png"
   }
 ]
