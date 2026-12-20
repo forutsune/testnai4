@@ -27,7 +27,7 @@ let airborne = false;
 let airEndsAt = 0;
 let facing = 1;            // 1: 右向き, -1: 左向き
 let posX = 200;
-let enemyPosX = 1000;
+let enemyPosX = 850;
 let enemyFacing = -1;      // 最初は左向き。常には振り向かず、ダメージを受けた方向へだけ振り向く
 let enemyState = 'idle';   // idle / damage / ko（棒立ち）
 let enemyHp = 100;
@@ -209,7 +209,7 @@ function damageEnemy(hit = {}) {
     updateEnemyHp();
     // ダメージを受けた方向へ振り向く（それ以外では向きは変わらない）
     enemyFacing = posX < enemyPosX ? -1 : 1;
-    enemyPosX = Math.max(100, Math.min(1080, enemyPosX + facing * 10));
+    enemyPosX = Math.max(100, Math.min(1120, enemyPosX + facing * 10));
     enemyVelocityX = facing * (hit.knockback ?? 22);   // ノックバック（減速しながら滑る）
     enemy.classList.add('hit');
     setTimeout(() => enemy.classList.remove('hit'), 100);
@@ -222,7 +222,7 @@ function damageEnemy(hit = {}) {
             if (ko) ko.style.display = 'block';
             enemyTimer = setTimeout(() => {   // 復活
                 enemyHp = 100;
-                enemyPosX = 1000;
+                enemyPosX = 850;
                 enemyFacing = -1;
                 updateEnemyHp();
                 if (ko) ko.style.display = 'none';
@@ -270,7 +270,7 @@ function update() {
         const side = enemyPosX >= posX ? 1 : -1;   // 敵がいる側
         if (dir === side) {
             velocityX *= 0.35;                     // 押してる間は遅くなる
-            enemyPosX = Math.max(100, Math.min(1080, enemyPosX + side * 1.5));
+            enemyPosX = Math.max(100, Math.min(1120, enemyPosX + side * 1.5));
         }
         if (Math.abs(enemyPosX - posX) < contact) {
             posX = enemyPosX - side * contact;     // すり抜けはしない
@@ -281,7 +281,7 @@ function update() {
 
     // 敵のノックバック（減速しながら滑る）
     if (enemyVelocityX !== 0) {
-        enemyPosX = Math.max(100, Math.min(1080, enemyPosX + enemyVelocityX));
+        enemyPosX = Math.max(100, Math.min(1120, enemyPosX + enemyVelocityX));
         enemyVelocityX *= 0.85;
         if (Math.abs(enemyVelocityX) < 0.1) enemyVelocityX = 0;
     }
