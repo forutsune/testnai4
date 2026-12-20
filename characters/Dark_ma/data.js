@@ -6,6 +6,16 @@ export const characterData = {
     height: 64,
     scale: 6,
 
+    // 当たり判定（キャラごとに個別調整）
+    hitbox: {
+        bodyWidth: 150,   // 体の幅（押し合いで使う）
+        attacks: {
+            // range: 中心同士の距離がこれ以下で当たる / damage: ダメージ量
+            // knockback: 当たった時の吹き飛ぶ速さ（だんだん減速する）
+            attackLoop: { range: 300, damage: 10, knockback: 14 },
+            jumpattack: { range: 300, damage: 10, knockback: 14 }
+        }
+    },
     // アニメーション設定
     animations: {
         idle:        { src: 'characters/Dark_ma/Idle.png',           frames: 6, duration: '0.6s', loop: true },

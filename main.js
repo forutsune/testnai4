@@ -32,6 +32,7 @@ let enemyFacing = -1;      // 最初は左向き。常には振り向かず、�
 let enemyState = 'idle';   // idle / damage / ko（棒立ち）
 let enemyHp = 100;
 let enemyTimer = null;
+let enemyVelocityX = 0;    // ノックバック用
 let swingHitDone = false;  // 1回の攻撃で1回だけ当てる
 let velocityX = 0;
 let timer = null;
@@ -202,13 +203,13 @@ function updateEnemyHp() {
     if (label) label.textContent = 'Dark_ma  ' + Math.max(0, enemyHp);
 }
 
-function damageEnemy() {
+function damageEnemy(hit = {}) {
     if (enemyHp <= 0) return;
-    enemyHp = Math.max(0, enemyHp - 10);
+    enemyHp = Math.max(0, enemyHp - (hit.damage ?? 10));
     updateEnemyHp();
     // ダメージを受けた方向へ振り向く（それ以外では向きは変わらない）
     enemyFacing = posX < enemyPosX ? -1 : 1;
-    enemyPosX = Math.max(100, Math.min(1080, enemyPosX + facing * 20)); // ノックバック
+    enemyVelocityX = facing * (hit.knockback ?? 14);   // ノックバック（減速しながら滑る）
     enemy.classList.add('hit');
     setTimeout(() => enemy.classList.remove('hit'), 100);
     setEnemyState('damage');   // ダメージモーションは end
@@ -236,10 +237,11 @@ function damageEnemy() {
 function checkHit() {
     if (swingHitDone || enemyHp <= 0) return;
     if (state !== 'attackLoop' && state !== 'jumpattack') return;
+    const hit = player.hitbox?.attacks?.[state];
     const dx = enemyPosX - posX;
-    if (Math.sign(dx) === facing && Math.abs(dx) <= 300) {
+    if (Math.sign(dx) === facing && Math.abs(dx) <= (hit?.range ?? 300)) {
         swingHitDone = true;
-        damageEnemy();
+        damageEnemy(hit);
     }
 }
 
@@ -262,18 +264,26 @@ function update() {
     posX = Math.max(100, Math.min(1280 - 100, posX));
 
     // 敵にぶつかると移動が遅くなりながら、少しずつ押し込む（ジャンプ中は飛び越えられる）
-    if (!airborne && enemyHp > 0 && Math.abs(enemyPosX - posX) < 180) {
+    const contact = ((player.hitbox?.bodyWidth ?? 150) + (enemyData.hitbox?.bodyWidth ?? 150)) / 2;
+    if (!airborne && enemyHp > 0 && Math.abs(enemyPosX - posX) < contact + 30) {
         const side = enemyPosX >= posX ? 1 : -1;   // 敵がいる側
         if (dir === side) {
             velocityX *= 0.35;                     // 押してる間は遅くなる
             enemyPosX = Math.max(100, Math.min(1080, enemyPosX + side * 1.5));
         }
-        if (Math.abs(enemyPosX - posX) < 150) {
-            posX = enemyPosX - side * 150;         // すり抜けはしない
+        if (Math.abs(enemyPosX - posX) < contact) {
+            posX = enemyPosX - side * contact;     // すり抜けはしない
         }
     }
 
     if (!airborne && !isAttacking()) updateLocomotion();
+
+    // 敵のノックバック（減速しながら滑る）
+    if (enemyVelocityX !== 0) {
+        enemyPosX = Math.max(100, Math.min(1080, enemyPosX + enemyVelocityX));
+        enemyVelocityX *= 0.82;
+        if (Math.abs(enemyVelocityX) < 0.1) enemyVelocityX = 0;
+    }
 
     checkHit();
 
