@@ -5,6 +5,22 @@ export const characterData = {
     width: 64,
     height: 64,
     scale: 6,
+    // 動作のタイミング（ミリ秒・キャラごとに個別調整）
+    timing: {
+        walkStart: 200,    // 初動 -> 走りループ
+        jump: 500,         // ジャンプ滞空
+        attackStart: 400,  // 攻撃の溜め
+        attackLoop: 300,   // 攻撃ループ1回分（A押しっぱなしで繰り返す）
+        attackEnd: 300,    // 攻撃の終わり
+        jumpAttack: 400    // 空中攻撃
+    },
+    // 移動性能（キャラごとに個別調整）
+    move: {
+        accel: 1.5,        // 加速
+        decay: 0.7,        // 入力が無い時の減速
+        friction: 0.9,     // 全体の摩擦
+        attackStep: 40     // 攻撃で踏み込む距離
+    },
     // 当たり判定（キャラごとに個別調整）
     hitbox: {
         bodyWidth: 120,   // 体の幅（押し合いで使う）

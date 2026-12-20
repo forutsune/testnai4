@@ -1,17 +1,12 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
-// アニメーション速度は data.js の duration と下の TIMING のまま変更しない。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261220-13';
-import { characterData as enemyData } from './characters/Dark_ma/data.js?v=20261220-13';
+// キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261220-14';
+import { characterData as enemyData } from './characters/Dark_ma/data.js?v=20261220-14';
 
-const TIMING = {
-    walkStart: 200,    // 初動 -> 走りループ
-    jump: 500,         // ジャンプ滞空
-    attackStart: 400,  // 攻撃の溜め
-    attackLoop: 300,   // 攻撃ループ1回分（A押しっぱなしで繰り返す）
-    attackEnd: 300,    // 攻撃の終わり
-    jumpAttack: 400,   // 空中攻撃
-};
+
+const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
+const timing = () => ({ ...DEFAULT_TIMING, ...(player.timing || {}) });
 
 const viewport = document.getElementById('game-viewport');
 const container = document.getElementById('char-container');
@@ -84,7 +79,7 @@ const isAttacking = () =>
 // 初動を挟んで走りループへ（移動し始め・切り返しの時だけ）
 function enterWalkStart() {
     setState('walkStart');
-    schedule(TIMING.walkStart, () => {
+    schedule(timing().walkStart, () => {
         if (!airborne && !isAttacking() && inputDir() !== 0) setState('walkLoop');
         else if (!airborne && !isAttacking()) setState('idle');
     });
@@ -93,7 +88,7 @@ function enterWalkStart() {
 // 走ったあと止まる動き（end）-> 待機
 function enterStop() {
     setState('stop');
-    schedule(TIMING.attackEnd, () => {
+    schedule(timing().attackEnd, () => {
         if (!airborne && !isAttacking()) returnToLocomotion();
     });
 }
@@ -129,9 +124,9 @@ function returnToLocomotion() {
 function startJump() {
     if (!assetsLoaded || airborne || isAttacking()) return;
     airborne = true;
-    airEndsAt = performance.now() + TIMING.jump;
+    airEndsAt = performance.now() + timing().jump;
     setState('jump');
-    schedule(TIMING.jump, land);
+    schedule(timing().jump, land);
 }
 
 function land() {
@@ -151,7 +146,7 @@ function startAttack() {
     }
     if (Math.abs(velocityX) <= 1) {     // 止まってる時は溜めから
         setState('attackStart');
-        schedule(TIMING.attackStart, () => enterAttackLoop(true));
+        schedule(timing().attackStart, () => enterAttackLoop(true));
     } else {
         enterAttackLoop(true);
     }
@@ -161,26 +156,26 @@ function startAttack() {
 function startAirAttack() {
     swingHitDone = false;
     setState('jumpattack');
-    schedule(TIMING.jumpAttack, () => {
+    schedule(timing().jumpAttack, () => {
         if (attackHeld) {
             airborne = false;
             enterAttackLoop(true);
         } else {
             setState('airAttackEnd');
-            schedule(TIMING.attackEnd, land);
+            schedule(timing().attackEnd, land);
         }
     });
 }
 
 function enterAttackLoop(first = false) {
     swingHitDone = false;
-    if (first) posX += facing * 40;    // 攻撃で一歩踏み込む（初回だけ）
+    if (first) posX += facing * (player.move?.attackStep ?? 40);    // 攻撃で一歩踏み込む（初回だけ）
     setState('attackLoop');
-    schedule(TIMING.attackLoop, () => {
+    schedule(timing().attackLoop, () => {
         if (attackHeld) enterAttackLoop();   // A押しっぱなしで繰り返す
         else {
             setState('attackEnd');
-            schedule(TIMING.attackEnd, returnToLocomotion);
+            schedule(timing().attackEnd, returnToLocomotion);
         }
     });
 }
@@ -231,7 +226,7 @@ function damageEnemy(hit = {}) {
         } else {
             setEnemyState('idle');
         }
-    }, TIMING.attackEnd);
+    }, enemyData.timing?.attackEnd ?? DEFAULT_timing().attackEnd);
 }
 
 // 攻撃が当たったか（攻撃ループ・空中攻撃の間、1回だけ）
@@ -255,12 +250,12 @@ function update() {
     const canMove = airborne || !isAttacking();
 
     if (canMove && dir !== 0) {
-        velocityX += dir * 1.5;
+        velocityX += dir * (player.move?.accel ?? 1.5);
         if (airborne) facing = dir;    // 空中では向きだけ変える（初動は挟まない）
     } else {
-        velocityX *= 0.7;
+        velocityX *= player.move?.decay ?? 0.7;
     }
-    velocityX *= 0.9;
+    velocityX *= player.move?.friction ?? 0.9;
     posX += velocityX;
     posX = Math.max(100, Math.min(1280 - 100, posX));
 
@@ -349,7 +344,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261220-13`);
+        const mod = await import(`./characters/${id}/data.js?v=20261220-14`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
