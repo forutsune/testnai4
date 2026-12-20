@@ -9,4 +9,9 @@
     "name": "Dark_ma",
     "icon": "characters/Dark_ma/Idle.png"
   }
+  {
+    "id": "reiya",
+    "name": "reiya",
+    "icon": "characters/reiya/Idle.png"
+  }
 ]
