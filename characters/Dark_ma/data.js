@@ -12,8 +12,8 @@ export const characterData = {
         attacks: {
             // range: 中心同士の距離がこれ以下で当たる / damage: ダメージ量
             // knockback: 当たった時の吹き飛ぶ速さ（だんだん減速する）
-            attackLoop: { range: 300, damage: 10, knockback: 14 },
-            jumpattack: { range: 300, damage: 10, knockback: 14 }
+            attackLoop: { range: 300, damage: 10, knockback: 22 },
+            jumpattack: { range: 300, damage: 10, knockback: 22 }
         }
     },
     // アニメーション設定
