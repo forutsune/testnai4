@@ -36,15 +36,16 @@ export const characterData = {
     },
     // アニメーション設定
     // jump / jump_atk はまだ無いので idle / attack で代用
+    // srcLeft: 左向きの時に左右反転して使う _2 画像（無い間は通常画像を反転）
     animations: {
-        idle:        { src: 'characters/reiya/idle.png',           frames: 6, duration: '0.6s', loop: true },
-        walkStart:   { src: 'characters/reiya/run_start.png',           frames: 3, duration: '0.3s', loop: true },
-        walkLoop:    { src: 'characters/reiya/run.png',           frames: 7, duration: '0.7s', loop: true },
-        jump:        { src: 'characters/reiya/idle.png',           frames: 6, duration: '0.6s', loop: true },
-        jumpattack:  { src: 'characters/reiya/attack.png',     frames: 5, duration: '0.5s', loop: true },
-        attackStart: { src: 'characters/reiya/attack_start.png',    frames: 4, duration: '0.4s' },
-        attackLoop:  { src: 'characters/reiya/attack.png',     frames: 5, duration: '0.5s', loop: true },
-        attackEnd:   { src: 'characters/reiya/end.png',      frames: 3, duration: '0.3s' },
-        hit:         { src: 'characters/reiya/hit.png',      frames: 3, duration: '0.3s' }
+        idle:        { src: 'characters/reiya/idle.png', srcLeft: 'characters/reiya/idle_2.png',           frames: 6, duration: '0.6s', loop: true },
+        walkStart:   { src: 'characters/reiya/run_start.png', srcLeft: 'characters/reiya/run_start_2.png',           frames: 3, duration: '0.3s', loop: true },
+        walkLoop:    { src: 'characters/reiya/run.png', srcLeft: 'characters/reiya/run_2.png',           frames: 7, duration: '0.7s', loop: true },
+        jump:        { src: 'characters/reiya/idle.png', srcLeft: 'characters/reiya/idle_2.png',           frames: 6, duration: '0.6s', loop: true },
+        jumpattack:  { src: 'characters/reiya/attack.png', srcLeft: 'characters/reiya/attack_2.png',     frames: 5, duration: '0.5s', loop: true },
+        attackStart: { src: 'characters/reiya/attack_start.png', srcLeft: 'characters/reiya/attack_start_2.png',    frames: 4, duration: '0.4s' },
+        attackLoop:  { src: 'characters/reiya/attack.png', srcLeft: 'characters/reiya/attack_2.png',     frames: 5, duration: '0.5s', loop: true },
+        attackEnd:   { src: 'characters/reiya/end.png', srcLeft: 'characters/reiya/end_2.png',      frames: 3, duration: '0.3s' },
+        hit:         { src: 'characters/reiya/hit.png', srcLeft: 'characters/reiya/hit_2.png',      frames: 3, duration: '0.3s' }
     }
 };

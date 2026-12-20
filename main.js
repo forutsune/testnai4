@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-4';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-4';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-5';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-5';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -29,6 +29,8 @@ let enemyHp = 100;
 let enemyTimer = null;
 let enemyVelocityX = 0;    // ノックバック用
 let swingHitDone = false;  // 1回の攻撃で1回だけ当てる
+let lastFacing = 1;
+let lastEnemyFacing = -1;
 let velocityX = 0;
 let timer = null;
 let timerToken = 0;
@@ -48,11 +50,16 @@ function releaseDir(dir) {
 }
 
 // --- アニメーション表示 ---
+function spriteSrc(config, dir) {
+    // 左向きで _2 画像があるキャラは、_2 を左右反転して使う
+    return (dir === -1 && config.srcLeft && config._leftOk) ? config.srcLeft : config.src;
+}
+
 function setState(next) {
     state = next;
     const config = player.animations[next] || ((next === 'stop' || next === 'airAttackEnd') ? player.animations.attackEnd : null);
     if (!config) return;
-    char.style.backgroundImage = `url("${config.src}")`;
+    char.style.backgroundImage = `url("${spriteSrc(config, facing)}")`;
     // forwardsだと最終コマの先（空白）で止まって消えるので使わない
     const fillMode = config.loop ? 'infinite' : 'backwards';
     char.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
@@ -188,7 +195,7 @@ function setEnemyState(next) {
     const config = next === 'idle' ? enemyData.animations.idle
         : next === 'damage' ? (enemyData.animations.hit || enemyData.animations.attackEnd)
         : enemyData.animations.attackEnd;   // damageEnd / ko は end
-    enemy.style.backgroundImage = `url("${config.src}")`;
+    enemy.style.backgroundImage = `url("${spriteSrc(config, enemyFacing)}")`;
     const fillMode = (config.loop || next === 'damage') ? 'infinite' : 'backwards';   // 受けてる間 hit を繰り返す
     enemy.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
     enemy.dataset.state = next;
@@ -290,6 +297,18 @@ function update() {
 
     checkHit();
 
+    if (facing !== lastFacing) {   // 向きが変わったら _2 画像に切り替える
+        lastFacing = facing;
+        const config = player.animations[state] || player.animations.attackEnd;
+        if (config) char.style.backgroundImage = `url("${spriteSrc(config, facing)}")`;
+    }
+    if (enemyFacing !== lastEnemyFacing) {
+        lastEnemyFacing = enemyFacing;
+        const config = enemyState === 'idle' ? enemyData.animations.idle
+            : enemyState === 'damage' ? (enemyData.animations.hit || enemyData.animations.attackEnd)
+            : enemyData.animations.attackEnd;
+        if (config) enemy.style.backgroundImage = `url("${spriteSrc(config, enemyFacing)}")`;
+    }
     char.classList.toggle('flip', facing === -1);
     container.style.left = posX + 'px';
     enemy.classList.toggle('flip', enemyFacing === -1);
@@ -339,19 +358,23 @@ document.addEventListener('selectionchange', () => {
 
 // --- 画像プリロードとキャラ切替 ---
 function preloadCharacter(data) {
-    return Promise.all(Object.values(data.animations).map(anim => new Promise(resolve => {
+    const load = (src) => new Promise(resolve => {
         const img = new Image();
-        img.src = anim.src;
-        img.onload = resolve;
-        img.onerror = resolve;
-    })));
+        img.src = src;
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(false);
+    });
+    return Promise.all(Object.values(data.animations).map(async anim => {
+        await load(anim.src);
+        if (anim.srcLeft) anim._leftOk = await load(anim.srcLeft);
+    }));
 }
 
 async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261221-4`);
+        const mod = await import(`./characters/${id}/data.js?v=20261221-5`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -370,7 +393,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261221-4');
+        const response = await fetch('./characters/list.json?v=20261221-5');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
