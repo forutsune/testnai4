@@ -2,6 +2,7 @@
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // アニメーション速度は data.js の duration と下の TIMING のまま変更しない。
 import { characterData as initialPlayer } from './characters/makoto/data.js';
+import { characterData as enemyData } from './characters/Dark_ma/data.js';
 
 const TIMING = {
     walkStart: 200,    // 初動 -> 走りループ
@@ -27,6 +28,11 @@ let airEndsAt = 0;
 let facing = 1;            // 1: 右向き, -1: 左向き
 let posX = 200;
 let enemyPosX = 1000;
+let enemyFacing = -1;      // 最初は左向き。常には振り向かず、ダメージを受けた方向へだけ振り向く
+let enemyState = 'idle';   // idle / damage / ko（棒立ち）
+let enemyHp = 100;
+let enemyTimer = null;
+let swingHitDone = false;  // 1回の攻撃で1回だけ当てる
 let velocityX = 0;
 let timer = null;
 let timerToken = 0;
@@ -152,6 +158,7 @@ function startAttack() {
 
 // 空中攻撃 -> (Aが押されてたらendに行かず通常攻撃の連続へ / 離してたらend -> 着地)
 function startAirAttack() {
+    swingHitDone = false;
     setState('jumpattack');
     schedule(TIMING.jumpAttack, () => {
         if (attackHeld) {
@@ -165,6 +172,7 @@ function startAirAttack() {
 }
 
 function enterAttackLoop(first = false) {
+    swingHitDone = false;
     if (first) posX += facing * 40;    // 攻撃で一歩踏み込む（初回だけ）
     setState('attackLoop');
     schedule(TIMING.attackLoop, () => {
@@ -174,6 +182,63 @@ function enterAttackLoop(first = false) {
             schedule(TIMING.attackEnd, returnToLocomotion);
         }
     });
+}
+
+// --- 敵（Dark_ma・棒立ち） ---
+function setEnemyState(next) {
+    enemyState = next;
+    const config = next === 'idle' ? enemyData.animations.idle : enemyData.animations.attackEnd;
+    enemy.style.backgroundImage = `url("${config.src}")`;
+    const fillMode = config.loop ? 'infinite' : 'backwards';
+    enemy.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
+    enemy.dataset.state = next;
+    enemy.classList.toggle('ko', next === 'ko');
+}
+
+function updateEnemyHp() {
+    const fill = document.getElementById('enemy-hp-fill');
+    if (fill) fill.style.width = Math.max(0, enemyHp) + '%';
+}
+
+function damageEnemy() {
+    if (enemyHp <= 0) return;
+    enemyHp = Math.max(0, enemyHp - 10);
+    updateEnemyHp();
+    // ダメージを受けた方向へ振り向く（それ以外では向きは変わらない）
+    enemyFacing = posX < enemyPosX ? -1 : 1;
+    enemyPosX = Math.max(100, Math.min(1280 - 100, enemyPosX + facing * 35)); // ノックバック
+    enemy.classList.add('hit');
+    setTimeout(() => enemy.classList.remove('hit'), 100);
+    setEnemyState('damage');   // ダメージモーションは end
+    if (enemyTimer) clearTimeout(enemyTimer);
+    enemyTimer = setTimeout(() => {
+        if (enemyHp <= 0) {
+            setEnemyState('ko');
+            const ko = document.getElementById('ko-text');
+            if (ko) ko.style.display = 'block';
+            enemyTimer = setTimeout(() => {   // 復活
+                enemyHp = 100;
+                enemyPosX = 1000;
+                enemyFacing = -1;
+                updateEnemyHp();
+                if (ko) ko.style.display = 'none';
+                setEnemyState('idle');
+            }, 2500);
+        } else {
+            setEnemyState('idle');
+        }
+    }, TIMING.attackEnd);
+}
+
+// 攻撃が当たったか（攻撃ループ・空中攻撃の間、1回だけ）
+function checkHit() {
+    if (swingHitDone || enemyHp <= 0) return;
+    if (state !== 'attackLoop' && state !== 'jumpattack') return;
+    const dx = enemyPosX - posX;
+    if (Math.sign(dx) === facing && Math.abs(dx) <= 300) {
+        swingHitDone = true;
+        damageEnemy();
+    }
 }
 
 // --- メインループ ---
@@ -196,8 +261,11 @@ function update() {
 
     if (!airborne && !isAttacking()) updateLocomotion();
 
+    checkHit();
+
     char.classList.toggle('flip', facing === -1);
     container.style.left = posX + 'px';
+    enemy.classList.toggle('flip', enemyFacing === -1);
     enemy.style.left = enemyPosX + 'px';
 }
 
@@ -297,8 +365,10 @@ async function initSelector() {
 }
 initSelector();
 
-preloadCharacter(player).then(() => {
+Promise.all([preloadCharacter(player), preloadCharacter(enemyData)]).then(() => {
     assetsLoaded = true;
     setState('idle');
+    setEnemyState('idle');
+    updateEnemyHp();
     update();
 });

@@ -173,3 +173,62 @@ body {
     background-size: auto 100%;
     background-position: 0 0;
 }
+
+/* 敵（Dark_ma） */
+#enemy {
+    width: var(--w);
+    height: var(--h);
+    transform: scale(var(--scale));
+    image-rendering: pixelated;
+    background-repeat: no-repeat;
+    background-size: auto 100%;
+}
+#enemy.hit { filter: brightness(3); }
+#enemy.ko {
+    transform: scale(var(--scale)) rotate(-90deg);
+    transform-origin: bottom center;
+    opacity: 0.7;
+}
+#enemy.flip.ko {
+    transform: scale(var(--scale)) scaleX(-1) rotate(-90deg);
+}
+
+#enemy-hp {
+    position: absolute;
+    top: 24px;
+    right: 40px;
+    width: 420px;
+    color: white;
+    font-size: 1.4rem;
+    font-weight: bold;
+    text-align: right;
+    z-index: 10;
+}
+#enemy-hp-bar {
+    height: 28px;
+    margin-top: 6px;
+    background: rgba(0,0,0,0.55);
+    border: 3px solid rgba(255,255,255,0.8);
+    border-radius: 8px;
+    overflow: hidden;
+}
+#enemy-hp-fill {
+    height: 100%;
+    width: 100%;
+    margin-left: auto;
+    background: #e74c3c;
+    transition: width 0.2s;
+}
+
+#ko-text {
+    display: none;
+    position: absolute;
+    top: 320px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10rem;
+    font-weight: bold;
+    color: #ffd54d;
+    text-shadow: 0 6px 0 #c0392b, 0 0 40px rgba(0,0,0,0.6);
+    z-index: 20;
+}
