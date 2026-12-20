@@ -232,3 +232,6 @@ body {
     text-shadow: 0 6px 0 #c0392b, 0 0 40px rgba(0,0,0,0.6);
     z-index: 20;
 }
+
+/* キャラ選択は一旦非表示 */
+#char-options { display: none !important; }

@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261220-20';
-import { characterData as enemyData } from './characters/Dark_ma/data.js?v=20261220-20';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-1';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-1';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -182,10 +182,10 @@ function enterAttackLoop(first = false) {
     });
 }
 
-// --- 敵（Dark_ma・棒立ち） ---
+// --- 敵（霊也・棒立ち） ---
 function setEnemyState(next) {
     enemyState = next;
-    const config = next === 'idle' ? enemyData.animations.idle : enemyData.animations.attackEnd;
+    const config = next === 'idle' ? enemyData.animations.idle : (enemyData.animations.hit || enemyData.animations.attackEnd);
     enemy.style.backgroundImage = `url("${config.src}")`;
     const fillMode = config.loop ? 'infinite' : 'backwards';
     enemy.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
@@ -197,7 +197,7 @@ function updateEnemyHp() {
     const fill = document.getElementById('enemy-hp-fill');
     if (fill) fill.style.width = Math.max(0, enemyHp) + '%';
     const label = document.getElementById('enemy-hp-label');
-    if (label) label.textContent = 'Dark_ma  ' + Math.max(0, enemyHp);
+    if (label) label.textContent = enemyData.name + '  ' + Math.max(0, enemyHp);
 }
 
 function damageEnemy(hit = {}) {
@@ -346,7 +346,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261220-20`);
+        const mod = await import(`./characters/${id}/data.js?v=20261221-1`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -365,7 +365,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261220-20');
+        const response = await fetch('./characters/list.json?v=20261221-1');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
