@@ -39,7 +39,7 @@ export const characterData = {
     animations: {
         idle:        { src: 'characters/reiya/idle.png',           frames: 6, duration: '0.6s', loop: true },
         walkStart:   { src: 'characters/reiya/run_stare.png',           frames: 6, duration: '0.6s', loop: true },
-        walkLoop:    { src: 'characters/reiya/run.png',           frames: 6, duration: '0.6s', loop: true },
+        walkLoop:    { src: 'characters/reiya/run.png',           frames: 7, duration: '0.7s', loop: true },
         jump:        { src: 'characters/reiya/idle.png',           frames: 6, duration: '0.6s', loop: true },
         jumpattack:  { src: 'characters/reiya/reiya_loop.png',     frames: 5, duration: '0.5s', loop: true },
         attackStart: { src: 'characters/reiya/reiya_start.png',    frames: 4, duration: '0.4s' },
