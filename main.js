@@ -198,6 +198,8 @@ function setEnemyState(next) {
 function updateEnemyHp() {
     const fill = document.getElementById('enemy-hp-fill');
     if (fill) fill.style.width = Math.max(0, enemyHp) + '%';
+    const label = document.getElementById('enemy-hp-label');
+    if (label) label.textContent = 'Dark_ma  ' + Math.max(0, enemyHp);
 }
 
 function damageEnemy() {
@@ -206,7 +208,7 @@ function damageEnemy() {
     updateEnemyHp();
     // ダメージを受けた方向へ振り向く（それ以外では向きは変わらない）
     enemyFacing = posX < enemyPosX ? -1 : 1;
-    enemyPosX = Math.max(100, Math.min(1280 - 100, enemyPosX + facing * 35)); // ノックバック
+    enemyPosX = Math.max(100, Math.min(1080, enemyPosX + facing * 20)); // ノックバック
     enemy.classList.add('hit');
     setTimeout(() => enemy.classList.remove('hit'), 100);
     setEnemyState('damage');   // ダメージモーションは end

@@ -185,12 +185,12 @@ body {
 }
 #enemy.hit { filter: brightness(3); }
 #enemy.ko {
-    transform: scale(var(--scale)) rotate(-90deg);
+    transform: scale(var(--scale)) rotate(-90deg) !important;
     transform-origin: bottom center;
     opacity: 0.7;
 }
 #enemy.flip.ko {
-    transform: scale(var(--scale)) scaleX(-1) rotate(-90deg);
+    transform: scale(var(--scale)) scaleX(-1) rotate(-90deg) !important;
 }
 
 #enemy-hp {
