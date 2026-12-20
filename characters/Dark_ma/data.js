@@ -11,7 +11,7 @@ export const characterData = {
         walkStart: 200,    // 初動 -> 走りループ
         jump: 500,         // ジャンプ滞空
         attackStart: 400,  // 攻撃の溜め
-        attackLoop: 300,   // 攻撃ループ1回分（A押しっぱなしで繰り返す）
+        attackLoop: 500,   // 攻撃ループ1回分（A押しっぱなしで繰り返す）
         attackEnd: 300,    // 攻撃の終わり
         jumpAttack: 400,   // 空中攻撃
         hitHold: 400       // 攻撃を受け続けてる間 hit を繰り返し、止まってから end へ
