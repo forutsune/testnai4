@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-6';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-6';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-7';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-7';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -56,14 +56,17 @@ function spriteSrc(config, dir) {
 }
 
 function setState(next) {
+    const sameState = state === next;
     state = next;
     const config = player.animations[next] || ((next === 'stop' || next === 'airAttackEnd') ? player.animations.attackEnd : null);
     if (!config) return;
     char.style.backgroundImage = `url("${spriteSrc(config, facing)}")`;
     // forwardsだと最終コマの先（空白）で止まって消えるので使わない
     const fillMode = config.loop ? 'infinite' : 'backwards';
-    char.style.animation = 'none';
-    void char.offsetWidth;   // 同じアニメーションでも最初から再生し直す
+    if (!sameState) {
+        char.style.animation = 'none';
+        void char.offsetWidth;   // 状態が変わったら最初から再生（攻撃ループの繰り返しでは止めない）
+    }
     char.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
     char.dataset.state = next;
 }
@@ -193,14 +196,17 @@ function enterAttackLoop(first = false) {
 
 // --- 敵（霊也・棒立ち） ---
 function setEnemyState(next) {
+    const sameState = enemyState === next;
     enemyState = next;
     const config = next === 'idle' ? enemyData.animations.idle
         : next === 'damage' ? (enemyData.animations.hit || enemyData.animations.attackEnd)
         : enemyData.animations.attackEnd;   // damageEnd / ko は end
     enemy.style.backgroundImage = `url("${spriteSrc(config, enemyFacing)}")`;
     const fillMode = (config.loop || next === 'damage') ? 'infinite' : 'backwards';   // 受けてる間 hit を繰り返す
-    enemy.style.animation = 'none';
-    void enemy.offsetWidth;   // hit -> end のように同じコマ数でも最初から再生する
+    if (!sameState) {
+        enemy.style.animation = 'none';
+        void enemy.offsetWidth;   // hit -> end のように同じコマ数でも最初から再生する
+    }
     enemy.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
     enemy.dataset.state = next;
     enemy.classList.toggle('ko', next === 'ko');
@@ -378,7 +384,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261221-6`);
+        const mod = await import(`./characters/${id}/data.js?v=20261221-7`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -397,7 +403,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261221-6');
+        const response = await fetch('./characters/list.json?v=20261221-7');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
