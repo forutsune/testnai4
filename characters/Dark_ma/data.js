@@ -8,12 +8,13 @@ export const characterData = {
 
     // 当たり判定（キャラごとに個別調整）
     hitbox: {
-        bodyWidth: 150,   // 体の幅（押し合いで使う）
+        bodyWidth: 120,   // 体の幅（押し合いで使う）
+        push: 2.2,        // 敵を押す力（少し強め）
         attacks: {
             // range: 中心同士の距離がこれ以下で当たる / damage: ダメージ量
             // knockback: 当たった時の吹き飛ぶ速さ（だんだん減速する）
-            attackLoop: { range: 300, damage: 10, knockback: 22 },
-            jumpattack: { range: 300, damage: 10, knockback: 22 }
+            attackLoop: { range: 300, damage: 13, knockback: 28 },
+            jumpattack: { range: 300, damage: 13, knockback: 28 }
         }
     },
     // アニメーション設定

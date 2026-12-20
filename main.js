@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // アニメーション速度は data.js の duration と下の TIMING のまま変更しない。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261220-11';
-import { characterData as enemyData } from './characters/Dark_ma/data.js?v=20261220-11';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261220-13';
+import { characterData as enemyData } from './characters/Dark_ma/data.js?v=20261220-13';
 
 const TIMING = {
     walkStart: 200,    // 初動 -> 走りループ
@@ -270,7 +270,7 @@ function update() {
         const side = enemyPosX >= posX ? 1 : -1;   // 敵がいる側
         if (dir === side) {
             velocityX *= 0.35;                     // 押してる間は遅くなる
-            enemyPosX = Math.max(100, Math.min(1120, enemyPosX + side * 1.5));
+            enemyPosX = Math.max(100, Math.min(1120, enemyPosX + side * (player.hitbox?.push ?? 1.5)));
         }
         if (Math.abs(enemyPosX - posX) < contact) {
             posX = enemyPosX - side * contact;     // すり抜けはしない
@@ -349,7 +349,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261220-11`);
+        const mod = await import(`./characters/${id}/data.js?v=20261220-13`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
