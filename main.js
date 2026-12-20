@@ -261,6 +261,18 @@ function update() {
     posX += velocityX;
     posX = Math.max(100, Math.min(1280 - 100, posX));
 
+    // 敵にぶつかると移動が遅くなりながら、少しずつ押し込む（ジャンプ中は飛び越えられる）
+    if (!airborne && enemyHp > 0 && Math.abs(enemyPosX - posX) < 180) {
+        const side = enemyPosX >= posX ? 1 : -1;   // 敵がいる側
+        if (dir === side) {
+            velocityX *= 0.35;                     // 押してる間は遅くなる
+            enemyPosX = Math.max(100, Math.min(1080, enemyPosX + side * 1.5));
+        }
+        if (Math.abs(enemyPosX - posX) < 150) {
+            posX = enemyPosX - side * 150;         // すり抜けはしない
+        }
+    }
+
     if (!airborne && !isAttacking()) updateLocomotion();
 
     checkHit();
