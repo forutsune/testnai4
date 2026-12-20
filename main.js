@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-3';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-3';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-4';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-4';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -189,7 +189,7 @@ function setEnemyState(next) {
         : next === 'damage' ? (enemyData.animations.hit || enemyData.animations.attackEnd)
         : enemyData.animations.attackEnd;   // damageEnd / ko は end
     enemy.style.backgroundImage = `url("${config.src}")`;
-    const fillMode = config.loop ? 'infinite' : 'backwards';
+    const fillMode = (config.loop || next === 'damage') ? 'infinite' : 'backwards';   // 受けてる間 hit を繰り返す
     enemy.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
     enemy.dataset.state = next;
     enemy.classList.toggle('ko', next === 'ko');
@@ -233,7 +233,7 @@ function damageEnemy(hit = {}) {
             setEnemyState('idle');
         }
         }, enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd);
-    }, enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd);
+    }, enemyData.timing?.hitHold ?? 400);   // 攻撃が止まってから end へ
 }
 
 // 攻撃が当たったか（攻撃ループ・空中攻撃の間、1回だけ）
@@ -351,7 +351,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261221-3`);
+        const mod = await import(`./characters/${id}/data.js?v=20261221-4`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -370,7 +370,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261221-3');
+        const response = await fetch('./characters/list.json?v=20261221-4');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
