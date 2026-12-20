@@ -42,9 +42,9 @@ export const characterData = {
         walkLoop:    { src: 'characters/reiya/run.png',           frames: 7, duration: '0.7s', loop: true },
         jump:        { src: 'characters/reiya/idle.png',           frames: 6, duration: '0.6s', loop: true },
         jumpattack:  { src: 'characters/reiya/reiya_loop.png',     frames: 5, duration: '0.5s', loop: true },
-        attackStart: { src: 'characters/reiya/reiya_start.png',    frames: 4, duration: '0.4s' },
+        attackStart: { src: 'characters/reiya/attack_start.png',    frames: 4, duration: '0.4s' },
         attackLoop:  { src: 'characters/reiya/reiya_loop.png',     frames: 5, duration: '0.5s', loop: true },
-        attackEnd:   { src: 'characters/reiya/reiya_end.png',      frames: 3, duration: '0.3s' },
+        attackEnd:   { src: 'characters/reiya/end.png',      frames: 3, duration: '0.3s' },
         hit:         { src: 'characters/reiya/reiya_hit.png',      frames: 3, duration: '0.3s' }
     }
 };
