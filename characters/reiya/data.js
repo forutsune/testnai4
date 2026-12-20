@@ -34,17 +34,16 @@ export const characterData = {
         }
     },
     // アニメーション設定
-    // 画像名を makoto と揃えたら、ここの src も合わせて変える
-    // run / run_start / jump / jump_atk はまだ無いので idle / 攻撃ループで代用
+    // jump / jump_atk はまだ無いので idle / attack で代用
     animations: {
         idle:        { src: 'characters/reiya/idle.png',           frames: 6, duration: '0.6s', loop: true },
         walkStart:   { src: 'characters/reiya/run_start.png',           frames: 3, duration: '0.3s', loop: true },
         walkLoop:    { src: 'characters/reiya/run.png',           frames: 7, duration: '0.7s', loop: true },
         jump:        { src: 'characters/reiya/idle.png',           frames: 6, duration: '0.6s', loop: true },
-        jumpattack:  { src: 'characters/reiya/reiya_loop.png',     frames: 5, duration: '0.5s', loop: true },
+        jumpattack:  { src: 'characters/reiya/attack.png',     frames: 5, duration: '0.5s', loop: true },
         attackStart: { src: 'characters/reiya/attack_start.png',    frames: 4, duration: '0.4s' },
-        attackLoop:  { src: 'characters/reiya/reiya_loop.png',     frames: 5, duration: '0.5s', loop: true },
+        attackLoop:  { src: 'characters/reiya/attack.png',     frames: 5, duration: '0.5s', loop: true },
         attackEnd:   { src: 'characters/reiya/end.png',      frames: 3, duration: '0.3s' },
-        hit:         { src: 'characters/reiya/reiya_hit.png',      frames: 3, duration: '0.3s' }
+        hit:         { src: 'characters/reiya/hit.png',      frames: 3, duration: '0.3s' }
     }
 };
