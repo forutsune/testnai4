@@ -21,7 +21,7 @@ export const characterData = {
         decay: 0.7,        // 入力が無い時の減速
         friction: 0.9,     // 全体の摩擦
         attackStep: 40,    // 攻撃で踏み込む距離
-        retreat: 0         // 攻撃後に後ろへ下がる速さ（0で下がらない）
+        retreat: 0        // 攻撃後に後ろへ下がる距離（0で下がらない）
     },
     // 当たり判定（キャラごとに個別調整）
     hitbox: {
