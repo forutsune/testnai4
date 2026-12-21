@@ -3,7 +3,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>wakaran</title>
-    <link rel="stylesheet" href="./style.css?v=20261221-7">
+    <link rel="stylesheet" href="./style.css?v=20261221-8">
 </head>
 
 <body>
@@ -20,9 +20,10 @@
         <div id="char-options"></div>
 
         <div class="ui-root">
-            <div class="d-pad">
-                <button id="btnLeft" class="btn">◀︎</button>
-                <button id="btnRight" class="btn">▶︎</button>
+            <div id="stick" aria-label="移動スティック">
+                <span class="stick-arrow stick-left">◀︎</span>
+                <span class="stick-arrow stick-right">▶︎</span>
+                <div id="stick-knob"></div>
             </div>
 
             <div class="actions">
@@ -32,6 +33,6 @@
         </div>
     </div>
 
-    <script type="module" src="main.js?v=20261221-7"></script>
+    <script type="module" src="main.js?v=20261221-8"></script>
 </body>
 </html>

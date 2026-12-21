@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-7';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-7';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-8';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-8';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -36,18 +36,12 @@ let timer = null;
 let timerToken = 0;
 let loadToken = 0;
 
-// --- 入力（押した順を覚える。同時押し・マルチタッチ対応） ---
-const heldDirs = [];       // 後ろが最後に押した方向
+// --- 入力（アナログスティック。同時押し・マルチタッチ対応） ---
+let analogX = 0;           // -1（左いっぱい）〜 1（右いっぱい）
 let attackHeld = false;
-const inputDir = () => heldDirs.length ? heldDirs[heldDirs.length - 1] : 0;
-
-function pressDir(dir) {
-    if (!heldDirs.includes(dir)) heldDirs.push(dir);
-}
-function releaseDir(dir) {
-    const i = heldDirs.indexOf(dir);
-    if (i >= 0) heldDirs.splice(i, 1);
-}
+const STICK_DEADZONE = 0.18;
+const inputDir = () => Math.abs(analogX) > STICK_DEADZONE ? Math.sign(analogX) : 0;
+const inputStrength = () => Math.min(1, Math.abs(analogX));   // 倒し具合で速さが変わる
 
 // --- アニメーション表示 ---
 function spriteSrc(config, dir) {
@@ -274,7 +268,7 @@ function update() {
     const canMove = airborne || !isAttacking();
 
     if (canMove && dir !== 0) {
-        velocityX += dir * (player.move?.accel ?? 1.5);
+        velocityX += dir * (player.move?.accel ?? 1.5) * inputStrength();   // スティックの倒し具合で速さが変わる
         if (airborne) facing = dir;    // 空中では向きだけ変える（初動は挟まない）
     } else {
         velocityX *= player.move?.decay ?? 0.7;
@@ -289,7 +283,7 @@ function update() {
         const side = enemyPosX >= posX ? 1 : -1;   // 敵がいる側
         if (dir === side) {
             velocityX *= 0.35;                     // 押してる間は遅くなる
-            enemyPosX = Math.max(100, Math.min(1120, enemyPosX + side * (player.hitbox?.push ?? 1.5)));
+            enemyPosX = Math.max(100, Math.min(1120, enemyPosX + side * (player.hitbox?.push ?? 1.5) * inputStrength()));
         }
         if (Math.abs(enemyPosX - posX) < contact) {
             posX = enemyPosX - side * contact;     // すり抜けはしない
@@ -353,8 +347,46 @@ function setupBtn(id, onDown, onUp) {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-setupBtn('btnLeft',  () => pressDir(-1), () => releaseDir(-1));
-setupBtn('btnRight', () => pressDir(1),  () => releaseDir(1));
+// アナログスティック: 触れた指を追い、倒した方向・量で移動する
+(function setupStick() {
+    const stick = document.getElementById('stick');
+    const knob = document.getElementById('stick-knob');
+    if (!stick || !knob) return;
+    let pointerId = null;
+    const moveKnob = (dx, dy) => {
+        knob.style.transform = `translate(-50%, -50%) translate(${dx * 62}px, ${dy * 62}px)`;
+    };
+    const updateStick = (e) => {
+        const rect = stick.getBoundingClientRect();
+        let dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+        let dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+        const len = Math.hypot(dx, dy);
+        if (len > 1) { dx /= len; dy /= len; }
+        analogX = dx;
+        moveKnob(dx, dy);
+    };
+    stick.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (pointerId !== null) return;
+        pointerId = e.pointerId;
+        stick.setPointerCapture(e.pointerId);
+        stick.classList.add('active');
+        updateStick(e);
+    });
+    stick.addEventListener('pointermove', (e) => {
+        if (e.pointerId === pointerId) updateStick(e);
+    });
+    const release = (e) => {
+        if (e.pointerId !== pointerId) return;
+        pointerId = null;
+        analogX = 0;
+        moveKnob(0, 0);
+        stick.classList.remove('active');
+    };
+    stick.addEventListener('pointerup', release);
+    stick.addEventListener('pointercancel', release);
+    stick.addEventListener('contextmenu', (e) => e.preventDefault());
+})();
 setupBtn('btnA', () => { attackHeld = true; startAttack(); }, () => { attackHeld = false; });
 setupBtn('btnB', () => startJump());
 window.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -384,7 +416,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261221-7`);
+        const mod = await import(`./characters/${id}/data.js?v=20261221-8`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -403,7 +435,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261221-7');
+        const response = await fetch('./characters/list.json?v=20261221-8');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
