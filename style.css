@@ -193,7 +193,7 @@ body {
     transform: scale(var(--scale)) scaleX(-1) rotate(-90deg) !important;
 }
 
-#enemy-hp {
+#player-hp, #enemy-hp {
     position: absolute;
     top: 24px;
     right: 40px;
@@ -270,3 +270,15 @@ body {
 }
 .stick-left { left: 18px; }
 .stick-right { right: 18px; }
+
+#player-hp { left: 40px; right: auto; text-align: left; }
+#player-hp-bar {
+    height: 28px; margin-top: 6px;
+    background: rgba(0,0,0,0.55);
+    border: 3px solid rgba(255,255,255,0.8);
+    border-radius: 8px; overflow: hidden;
+}
+#player-hp-fill { height: 100%; width: 100%; background: #2ecc71; transition: width 0.2s; }
+#character.hit { filter: brightness(3); }
+#character.ko { transform: scale(var(--scale)) rotate(-90deg) !important; transform-origin: bottom center; opacity: 0.7; }
+#character.flip.ko { transform: scale(var(--scale)) scaleX(-1) rotate(-90deg) !important; }

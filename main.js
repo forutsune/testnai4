@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261221-8';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261221-8';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261222-1';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261222-1';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -26,6 +26,9 @@ let enemyPosX = 850;
 let enemyFacing = -1;      // 最初は左向き。常には振り向かず、ダメージを受けた方向へだけ振り向く
 let enemyState = 'idle';   // idle / damage / ko（棒立ち）
 let enemyHp = 100;
+let enemyKoCount = 0;      // 倒された回数。2回目以降は近付くと攻撃してくる
+let enemyNextAttackAt = 0;
+let playerHp = 100;
 let enemyTimer = null;
 let enemyVelocityX = 0;    // ノックバック用
 let swingHitDone = false;  // 1回の攻撃で1回だけ当てる
@@ -194,7 +197,7 @@ function setEnemyState(next) {
     enemyState = next;
     const config = next === 'idle' ? enemyData.animations.idle
         : next === 'damage' ? (enemyData.animations.hit || enemyData.animations.attackEnd)
-        : enemyData.animations.attackEnd;   // damageEnd / ko は end
+        : enemyData.animations[next] || enemyData.animations.attackEnd;   // attackStart / attackLoop / damageEnd / ko
     enemy.style.backgroundImage = `url("${spriteSrc(config, enemyFacing)}")`;
     const fillMode = (config.loop || next === 'damage') ? 'infinite' : 'backwards';   // 受けてる間 hit を繰り返す
     if (!sameState) {
@@ -229,6 +232,7 @@ function damageEnemy(hit = {}) {
         setEnemyState('damageEnd');   // hit のあと end に繋げる
         enemyTimer = setTimeout(() => {
         if (enemyHp <= 0) {
+            enemyKoCount++;
             setEnemyState('ko');
             const ko = document.getElementById('ko-text');
             if (ko) ko.style.display = 'block';
@@ -245,6 +249,70 @@ function damageEnemy(hit = {}) {
         }
         }, enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd);
     }, enemyData.timing?.hitHold ?? 400);   // 攻撃が止まってから end へ
+}
+
+function updatePlayerHp() {
+    const fill = document.getElementById('player-hp-fill');
+    if (fill) fill.style.width = Math.max(0, playerHp) + '%';
+    const label = document.getElementById('player-hp-label');
+    if (label) label.textContent = player.name + '  ' + Math.max(0, playerHp);
+}
+
+function damagePlayer(hit = {}) {
+    if (playerHp <= 0) return;
+    playerHp = Math.max(0, playerHp - (hit.damage ?? 10));
+    updatePlayerHp();
+    velocityX = enemyFacing * (hit.knockback ?? 22);   // 吹き飛ぶ
+    char.classList.add('hit');
+    setTimeout(() => char.classList.remove('hit'), 100);
+    if (playerHp <= 0) {
+        cancelSchedule();
+        airborne = false;
+        setState('attackEnd');
+        char.classList.add('ko');
+        const ko = document.getElementById('ko-text');
+        if (ko) ko.style.display = 'block';
+        setTimeout(() => {   // 復活
+            playerHp = 100;
+            posX = 200;
+            velocityX = 0;
+            char.classList.remove('ko');
+            if (ko) ko.style.display = 'none';
+            updatePlayerHp();
+            setState('idle');
+        }, 2500);
+    } else if (!airborne) {
+        cancelSchedule();
+        setState('stop');   // のけぞり（end）-> 復帰
+        schedule(timing().attackEnd, returnToLocomotion);
+    }
+}
+
+// 2回倒されたあとの霊也: 近付くと攻撃してくる
+function startEnemyAttack() {
+    const hit = enemyData.hitbox?.attacks?.attackLoop || {};
+    enemyFacing = posX < enemyPosX ? -1 : 1;
+    setEnemyState('attackStart');
+    if (enemyTimer) clearTimeout(enemyTimer);
+    enemyTimer = setTimeout(() => {
+        if (enemyHp <= 0) return;
+        setEnemyState('attackLoop');
+        const dx = posX - enemyPosX;
+        if (Math.sign(dx) === enemyFacing && Math.abs(dx) <= (hit.range ?? 300)) {
+            damagePlayer(hit);   // 1回の攻撃で1回だけ当てる
+        }
+        const loopMs = Math.max(enemyData.timing?.attackLoop ?? 300,
+            parseFloat(enemyData.animations.attackLoop.duration) * 1000);
+        enemyTimer = setTimeout(() => {
+            if (enemyHp <= 0) return;
+            enemyPosX = Math.max(100, Math.min(1120, enemyPosX - enemyFacing * (enemyData.move?.retreat ?? 0)));
+            setEnemyState('attackEnd');
+            enemyTimer = setTimeout(() => {
+                if (enemyHp > 0) setEnemyState('idle');
+                enemyNextAttackAt = performance.now() + 700;   // 次の攻撃まで少し間を置く
+            }, enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd);
+        }, loopMs);
+    }, enemyData.timing?.attackStart ?? DEFAULT_TIMING.attackStart);
 }
 
 // 攻撃が当たったか（攻撃ループ・空中攻撃の間、1回だけ）
@@ -297,6 +365,13 @@ function update() {
         enemyPosX = Math.max(100, Math.min(1120, enemyPosX + enemyVelocityX));
         enemyVelocityX *= 0.85;
         if (Math.abs(enemyVelocityX) < 0.1) enemyVelocityX = 0;
+    }
+
+    // 2回倒されたあとは、近付くと霊也が攻撃してくる
+    if (enemyKoCount >= 2 && enemyState === 'idle' && enemyHp > 0 && playerHp > 0
+        && performance.now() >= enemyNextAttackAt
+        && Math.abs(posX - enemyPosX) <= (enemyData.hitbox?.attacks?.attackLoop?.range ?? 300)) {
+        startEnemyAttack();
     }
 
     checkHit();
@@ -416,7 +491,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261221-8`);
+        const mod = await import(`./characters/${id}/data.js?v=20261222-1`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -435,7 +510,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261221-8');
+        const response = await fetch('./characters/list.json?v=20261222-1');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
@@ -462,5 +537,6 @@ Promise.all([preloadCharacter(player), preloadCharacter(enemyData)]).then(() => 
     setState('idle');
     setEnemyState('idle');
     updateEnemyHp();
+    updatePlayerHp();
     update();
 });
