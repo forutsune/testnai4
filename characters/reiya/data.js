@@ -47,6 +47,6 @@ export const characterData = {
         attackLoop:  { src: 'characters/reiya/attack.png', srcLeft: 'characters/reiya/attack_2.png',     frames: 5, duration: '0.5s', loop: true },
         attackEnd:   { src: 'characters/reiya/end.png', srcLeft: 'characters/reiya/end_2.png',      frames: 3, duration: '0.3s' },
         hit:         { src: 'characters/reiya/hit.png', srcLeft: 'characters/reiya/hit_2.png',      frames: 3, duration: '0.3s' },
-        dead:        { src: 'characters/reiya/dead.png', srcLeft: 'characters/reiya/dead_2.png', frames: 6, duration: '0.6s', holdLast: true, autoFrames: true }
+        dead:        { src: 'characters/reiya/dead.png', srcLeft: 'characters/reiya/dead_2.png', frames: 8, duration: '0.8s', holdLast: true, autoFrames: true }
     }
 };
