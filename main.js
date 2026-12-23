@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261223-2';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261223-2';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261224-1';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261224-1';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -64,7 +64,9 @@ function setState(next) {
         char.style.animation = 'none';
         void char.offsetWidth;   // 状態が変わったら最初から再生（攻撃ループの繰り返しでは止めない）
     }
-    char.style.animation = `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
+    char.style.animation = config.holdLast
+        ? `play-${config.frames - 1} ${config.duration} steps(${config.frames - 1}) forwards`   // 最後のコマで止める
+        : `play-${config.frames} ${config.duration} steps(${config.frames}) ${fillMode}`;
     char.dataset.state = next;
 }
 
@@ -268,15 +270,15 @@ function damagePlayer(hit = {}) {
     if (playerHp <= 0) {
         cancelSchedule();
         airborne = false;
-        setState('attackEnd');
-        char.classList.add('ko');
+        setState('dead');
+        char.classList.add('dead');
         const ko = document.getElementById('ko-text');
         if (ko) ko.style.display = 'block';
         setTimeout(() => {   // 復活
             playerHp = 100;
             posX = 200;
             velocityX = 0;
-            char.classList.remove('ko');
+            char.classList.remove('dead');
             if (ko) ko.style.display = 'none';
             updatePlayerHp();
             setState('idle');
@@ -491,7 +493,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261223-2`);
+        const mod = await import(`./characters/${id}/data.js?v=20261224-1`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -510,7 +512,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261223-2');
+        const response = await fetch('./characters/list.json?v=20261224-1');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;

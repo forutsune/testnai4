@@ -282,3 +282,11 @@ body {
 #character.hit { filter: brightness(3); }
 #character.ko { transform: scale(var(--scale)) rotate(-90deg) !important; transform-origin: bottom center; opacity: 0.7; }
 #character.flip.ko { transform: scale(var(--scale)) scaleX(-1) rotate(-90deg) !important; }
+
+/* 倒れた時: deadモーションを後方に半分ずらして表示 */
+#character.dead {
+    transform: scale(var(--scale)) translateX(calc(var(--w) / -2)) !important;
+}
+#character.flip.dead {
+    transform: scale(var(--scale)) scaleX(-1) translateX(calc(var(--w) / -2)) !important;
+}

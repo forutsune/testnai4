@@ -43,6 +43,7 @@ export const characterData = {
 		  jumpattack:  { src: 'characters/makoto/jump_atk.png',       frames: 4, duration: '0.4s' },
         attackStart: { src: 'characters/makoto/attack_start.png',   frames: 4, duration: '0.4s' },
         attackLoop:  { src: 'characters/makoto/attack_loop.png',    frames: 5, duration: '0.5s', loop: true },
-        attackEnd:   { src: 'characters/makoto/end.png',            frames: 3, duration: '0.3s' }
+        attackEnd:   { src: 'characters/makoto/end.png',            frames: 3, duration: '0.3s' },
+        dead:        { src: 'characters/makoto/dead.png',           frames: 6, duration: '0.6s', holdLast: true }
     }
 };
