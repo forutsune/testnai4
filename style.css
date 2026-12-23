@@ -290,3 +290,10 @@ body {
 #character.flip.dead {
     transform: scale(var(--scale)) scaleX(-1) translateX(calc(var(--w) / -2)) !important;
 }
+
+#enemy.dead {
+    transform: scale(var(--scale)) translateX(calc(var(--w) / -2)) !important;
+}
+#enemy.flip.dead {
+    transform: scale(var(--scale)) scaleX(-1) translateX(calc(var(--w) / -2)) !important;
+}
