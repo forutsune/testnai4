@@ -21,6 +21,7 @@ export const characterData = {
         decay: 0.7,        // 入力が無い時の減速
         friction: 0.9,     // 全体の摩擦
         attackStep: 0,     // 攻撃で踏み込む距離（霊也は前に出ない）
+        stopStep: 20,      // 移動を止めた時に半歩前に進む距離
         retreat: 70        // 攻撃後に後ろへ下がる距離（0で下がらない）
     },
     // 当たり判定（キャラごとに個別調整）
