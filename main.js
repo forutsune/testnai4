@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-4';
-import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-4';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-5';
+import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-5';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -47,6 +47,7 @@ let enemyState = 'idle';   // idle / damage / ko（棒立ち）
 let enemyHp = 100;
 let enemyKoCount = 0;      // 倒された回数。2回目以降は近付くと攻撃してくる
 let enemyNextAttackAt = 0;
+let enemyWalkStartedAt = 0;   // 敵の誠が歩き始めた時刻
 let enemyHitLog = [];
 let lastEnemyPushAt = 0;   // 押されて走っている間      // 3回目以降の霊也が短時間に受けたダメージ履歴（3秒で40削られたら反撃）
 let enemyCounter = false;  // dead->end->2倍攻撃の反撃中（この間はダメージを受けない）
@@ -457,8 +458,25 @@ function update() {
         if (Math.abs(enemyVelocityX) < 0.1) enemyVelocityX = 0;
     }
 
+    // 敵の時の誠は、こっちに向かって移動してきて攻撃する
+    if (currentEnemyId === 'makoto' && enemyHp > 0 && playerHp > 0 && !enemyCounter
+        && (enemyState === 'idle' || enemyState === 'walkStart' || enemyState === 'walkLoop')) {
+        const dx = posX - enemyPosX;
+        enemyFacing = dx < 0 ? -1 : 1;
+        if (Math.abs(dx) > 260) {
+            enemyPosX = clampX(enemyPosX + enemyFacing * 3.2);
+            if (enemyState === 'idle') { setEnemyState('walkStart'); enemyWalkStartedAt = performance.now(); }
+            else if (enemyState === 'walkStart' && performance.now() - enemyWalkStartedAt >= (enemyData.timing?.walkStart ?? DEFAULT_TIMING.walkStart)) {
+                setEnemyState('walkLoop');
+            }
+        } else if (performance.now() >= enemyNextAttackAt) {
+            startEnemyAttack();
+        } else if (enemyState !== 'idle') {
+            setEnemyState('idle');
+        }
+    }
     // 2回倒されたあとは、近付くと霊也が攻撃してくる
-    if (enemyKoCount >= 2 && enemyState === 'idle' && enemyHp > 0 && playerHp > 0
+    if (currentEnemyId !== 'makoto' && enemyKoCount >= 2 && enemyState === 'idle' && enemyHp > 0 && playerHp > 0
         && performance.now() >= enemyNextAttackAt
         && Math.abs(posX - enemyPosX) <= (enemyData.hitbox?.attacks?.attackLoop?.range ?? 300)) {
         startEnemyAttack();
@@ -666,7 +684,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261226-4`);
+        const mod = await import(`./characters/${id}/data.js?v=20261226-5`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -685,7 +703,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261226-4');
+        const response = await fetch('./characters/list.json?v=20261226-5');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
