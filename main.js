@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-9';
-import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-9';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-10';
+import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-10';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -117,7 +117,7 @@ function cancelSchedule() {
 
 const isAttacking = () =>
     state === 'attackStart' || state === 'attackLoop' ||
-    state === 'attackEnd' || state === 'jumpattack' || state === 'airAttackEnd' || state === 'dead';   // dead中は移動・復帰で上書きしない
+    state === 'attackEnd' || state === 'jumpattack' || state === 'airAttackEnd' || state === 'dead' || state === 'hit';   // hit中も移動で上書きしない   // dead中は移動・復帰で上書きしない
 
 // 初動を挟んで走りループへ（移動し始め・切り返しの時だけ）
 function enterWalkStart() {
@@ -727,7 +727,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261226-9`);
+        const mod = await import(`./characters/${id}/data.js?v=20261226-10`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -746,7 +746,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261226-9');
+        const response = await fetch('./characters/list.json?v=20261226-10');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
