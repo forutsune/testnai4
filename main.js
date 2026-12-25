@@ -1,12 +1,22 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-3';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-3';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-4';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-4';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
 const timing = () => ({ ...DEFAULT_TIMING, ...(player.timing || {}) });
+
+// ダブルタップ拡大・ピンチ拡大を禁止（iOS Safari対策。操作はPointer Eventsなので影響なし）
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+let lastTouchEndAt = 0;
+document.addEventListener('touchend', (e) => {
+    const now = performance.now();
+    if (now - lastTouchEndAt < 350) e.preventDefault();   // 2回目のタップで拡大させない
+    lastTouchEndAt = now;
+}, { passive: false });
 
 const viewport = document.getElementById('game-viewport');
 const container = document.getElementById('char-container');
@@ -521,7 +531,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261225-3`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-4`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -540,7 +550,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261225-3');
+        const response = await fetch('./characters/list.json?v=20261225-4');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;

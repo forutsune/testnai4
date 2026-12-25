@@ -13,7 +13,7 @@
     -webkit-user-drag: none;
 }
 ::selection { background: transparent; }
-#game-viewport { touch-action: none; }
+html, body, #game-viewport { touch-action: none; overscroll-behavior: none; }
 
 body {
     margin: 0;
@@ -157,7 +157,7 @@ body {
     font-weight: bold;
     cursor: pointer;
     user-select: none;
-    touch-action: manipulation;
+    touch-action: none;
 }
 
 .select-btn.selected {
