@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-18';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-18';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-19';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-19';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -44,6 +44,10 @@ let enemyState = 'idle';   // idle / damage / ko（棒立ち）
 let enemyHp = 100;
 let enemyKoCount = 0;      // 倒された回数。2回目以降は近付くと攻撃してくる
 let enemyNextAttackAt = 0;
+let enemyHitCount = 0;     // 3回目以降の霊也に連続で当てた回数（10回で反撃、途切れたらリセット）
+let enemyCounter = false;  // dead->end->2倍攻撃の反撃中（この間はダメージを受けない）
+let enemyBlink = null;     // dead中の半透明点滅
+let enemyHitResetTimer = null;  // 連続ヒットが途切れるまでの猶予
 let playerHp = 100;
 let enemyTimer = null;
 let enemyVelocityX = 0;    // ノックバック用
@@ -247,7 +251,7 @@ function updateEnemyHp() {
 }
 
 function damageEnemy(hit = {}) {
-    if (enemyHp <= 0) return;
+    if (enemyHp <= 0 || enemyCounter) return;
     enemyHp = Math.max(0, enemyHp - (hit.damage ?? 10));
     updateEnemyHp();
     // ダメージを受けた方向へ振り向く（それ以外では向きは変わらない）
@@ -256,6 +260,28 @@ function damageEnemy(hit = {}) {
     enemyVelocityX = facing * (hit.knockback ?? 22);   // ノックバック（減速しながら滑る）
     enemy.classList.add('hit');
     setTimeout(() => enemy.classList.remove('hit'), 100);
+    // 3回目以降の霊也に連続で10回当てたら、dead -> end -> 威力2倍の攻撃で反撃
+    if (enemyKoCount >= 2 && enemyHp > 0) {
+        enemyHitCount++;
+        if (enemyHitResetTimer) clearTimeout(enemyHitResetTimer);
+        enemyHitResetTimer = setTimeout(() => { enemyHitCount = 0; }, 2000);   // 2秒当てられなければ連続は途切れる
+    }
+    if (enemyKoCount >= 2 && enemyHp > 0 && enemyHitCount >= 10) {
+        enemyHitCount = 0;
+        if (enemyHitResetTimer) clearTimeout(enemyHitResetTimer);
+        enemyCounter = true;
+        enemyVelocityX = 0;
+        if (enemyTimer) clearTimeout(enemyTimer);
+        setEnemyState('ko');   // deadモーション（半透明に点滅して無敵）
+        enemyBlink = enemy.animate([{ opacity: 0.35 }, { opacity: 0.8 }], { duration: 150, iterations: Infinity, direction: 'alternate' });
+        const deadMs = parseFloat(enemyData.animations.dead?.duration || '0.8s') * 1000;
+        enemyTimer = setTimeout(() => {
+            if (enemyBlink) { enemyBlink.cancel(); enemyBlink = null; }
+            setEnemyState('damageEnd');   // end
+            enemyTimer = setTimeout(() => startEnemyAttack(2), enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd);
+        }, deadMs);
+        return;
+    }
     setEnemyState('damage');   // ダメージモーションは end
     if (enemyTimer) clearTimeout(enemyTimer);
     enemyTimer = setTimeout(() => {
@@ -268,6 +294,7 @@ function damageEnemy(hit = {}) {
             if (ko) ko.style.display = 'block';
             enemyTimer = setTimeout(() => {   // 復活
                 enemyHp = 100;
+                enemyHitCount = 0;
                 enemyPosX = 1210;
                 enemyFacing = -1;
                 updateEnemyHp();
@@ -290,6 +317,7 @@ function updatePlayerHp() {
 
 function damagePlayer(hit = {}) {
     if (playerHp <= 0) return;
+    enemyHitCount = 0;   // 攻撃を受けたら連続は途切れる
     playerHp = Math.max(0, playerHp - (hit.damage ?? 10));
     updatePlayerHp();
     facing = enemyPosX < posX ? -1 : 1;   // ダメージを受けた方向へ振り向く
@@ -320,8 +348,9 @@ function damagePlayer(hit = {}) {
 }
 
 // 2回倒されたあとの霊也: 近付くと攻撃してくる
-function startEnemyAttack() {
-    const hit = enemyData.hitbox?.attacks?.attackLoop || {};
+function startEnemyAttack(multiplier = 1) {
+    const base = enemyData.hitbox?.attacks?.attackLoop || {};
+    const hit = { ...base, damage: (base.damage ?? 10) * multiplier };
     enemyFacing = posX < enemyPosX ? -1 : 1;
     setEnemyState('attackStart');
     if (enemyTimer) clearTimeout(enemyTimer);
@@ -332,6 +361,7 @@ function startEnemyAttack() {
         if (Math.sign(dx) === enemyFacing && Math.abs(dx) <= (hit.range ?? 300)) {
             damagePlayer(hit);   // 1回の攻撃で1回だけ当てる
         }
+        enemyCounter = false;   // 反撃の攻撃が終わったら通常に戻る
         const loopMs = Math.max(enemyData.timing?.attackLoop ?? 300,
             parseFloat(enemyData.animations.attackLoop.duration) * 1000);
         enemyTimer = setTimeout(() => {
@@ -439,6 +469,7 @@ function update() {
         lastEnemyFacing = enemyFacing;
         const config = enemyState === 'idle' ? enemyData.animations.idle
             : enemyState === 'damage' ? (enemyData.animations.hit || enemyData.animations.attackEnd)
+            : enemyState === 'ko' ? enemyData.animations.dead
             : enemyData.animations[enemyState] || enemyData.animations.attackEnd;
         if (config) enemy.style.backgroundImage = `url("${spriteSrc(config, enemyFacing)}")`;
     }
@@ -593,7 +624,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261225-18`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-19`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -612,7 +643,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261225-18');
+        const response = await fetch('./characters/list.json?v=20261225-19');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
