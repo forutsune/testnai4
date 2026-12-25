@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-20';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-20';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-21';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-21';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -44,10 +44,9 @@ let enemyState = 'idle';   // idle / damage / ko（棒立ち）
 let enemyHp = 100;
 let enemyKoCount = 0;      // 倒された回数。2回目以降は近付くと攻撃してくる
 let enemyNextAttackAt = 0;
-let enemyHitCount = 0;     // 3回目以降の霊也に連続で当てた回数（10回で反撃、途切れたらリセット）
+let enemyHitLog = [];      // 3回目以降の霊也が短時間に受けたダメージ履歴（3秒で40削られたら反撃）
 let enemyCounter = false;  // dead->end->2倍攻撃の反撃中（この間はダメージを受けない）
 let enemyBlink = null;     // dead中の半透明点滅
-let enemyHitResetTimer = null;  // 連続ヒットが途切れるまでの猶予
 let playerHp = 100;
 let enemyTimer = null;
 let enemyVelocityX = 0;    // ノックバック用
@@ -260,15 +259,16 @@ function damageEnemy(hit = {}) {
     enemyVelocityX = facing * (hit.knockback ?? 22);   // ノックバック（減速しながら滑る）
     enemy.classList.add('hit');
     setTimeout(() => enemy.classList.remove('hit'), 100);
-    // 3回目以降の霊也に連続で10回当てたら、dead -> end -> 威力2倍の攻撃で反撃
+    // 3回目以降の霊也が短時間（3秒）でHPを40削られたら、dead -> end -> 威力2倍の攻撃で反撃
+    let recentDamage = 0;
     if (enemyKoCount >= 2 && enemyHp > 0) {
-        enemyHitCount++;
-        if (enemyHitResetTimer) clearTimeout(enemyHitResetTimer);
-        enemyHitResetTimer = setTimeout(() => { enemyHitCount = 0; }, 2000);   // 2秒当てられなければ連続は途切れる
+        const now = performance.now();
+        enemyHitLog.push({ at: now, damage: hit.damage ?? 10 });
+        enemyHitLog = enemyHitLog.filter(h => now - h.at <= 3000);
+        recentDamage = enemyHitLog.reduce((sum, h) => sum + h.damage, 0);
     }
-    if (enemyKoCount >= 2 && enemyHp > 0 && enemyHitCount >= 10) {
-        enemyHitCount = 0;
-        if (enemyHitResetTimer) clearTimeout(enemyHitResetTimer);
+    if (enemyKoCount >= 2 && enemyHp > 0 && recentDamage >= 40) {
+        enemyHitLog = [];
         enemyCounter = true;
         enemyVelocityX = 0;
         if (enemyTimer) clearTimeout(enemyTimer);
@@ -294,7 +294,7 @@ function damageEnemy(hit = {}) {
             if (ko) ko.style.display = 'block';
             enemyTimer = setTimeout(() => {   // 復活
                 enemyHp = 100;
-                enemyHitCount = 0;
+                enemyHitLog = [];
                 enemyPosX = 1210;
                 enemyFacing = -1;
                 updateEnemyHp();
@@ -317,7 +317,7 @@ function updatePlayerHp() {
 
 function damagePlayer(hit = {}) {
     if (playerHp <= 0) return;
-    enemyHitCount = 0;   // 攻撃を受けたら連続は途切れる
+    enemyHitLog = [];   // 攻撃を受けたら連続は途切れる
     playerHp = Math.max(0, playerHp - (hit.damage ?? 10));
     updatePlayerHp();
     facing = enemyPosX < posX ? -1 : 1;   // ダメージを受けた方向へ振り向く
@@ -624,7 +624,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261225-20`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-21`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -643,7 +643,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261225-20');
+        const response = await fetch('./characters/list.json?v=20261225-21');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
