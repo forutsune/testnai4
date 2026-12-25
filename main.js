@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-4';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-4';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-5';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-5';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -55,8 +55,11 @@ let loadToken = 0;
 let analogX = 0;           // -1（左いっぱい）〜 1（右いっぱい）
 let attackHeld = false;
 const STICK_DEADZONE = 0.18;
-const inputDir = () => Math.abs(analogX) > STICK_DEADZONE ? Math.sign(analogX) : 0;
-const inputStrength = () => Math.min(1, Math.abs(analogX));   // 倒し具合で速さが変わる
+const moveKeys = new Set();   // キーボード移動（←→ / A・D）
+const keyX = () => ((moveKeys.has('right') ? 1 : 0) - (moveKeys.has('left') ? 1 : 0));
+const effectiveX = () => Math.abs(analogX) > STICK_DEADZONE ? analogX : keyX();
+const inputDir = () => Math.abs(effectiveX()) > STICK_DEADZONE ? Math.sign(effectiveX()) : 0;
+const inputStrength = () => Math.min(1, Math.abs(effectiveX()));   // 倒し具合で速さが変わる
 
 // --- アニメーション表示 ---
 function spriteSrc(config, dir) {
@@ -500,8 +503,49 @@ function setupBtn(id, onDown, onUp) {
     stick.addEventListener('pointercancel', release);
     stick.addEventListener('contextmenu', (e) => e.preventDefault());
 })();
-setupBtn('btnA', () => { attackHeld = true; startAttack(); }, () => { attackHeld = false; });
+// 攻撃入力（Aボタン / Zキー / マウス左）をまとめて追う。どれか押されてる間は長押し扱い
+const attackSources = new Set();
+function setAttackSource(source, on) {
+    if (on) {
+        if (attackSources.has(source)) return;
+        attackSources.add(source);
+        attackHeld = true;
+        startAttack();
+    } else {
+        attackSources.delete(source);
+        attackHeld = attackSources.size > 0;
+    }
+}
+setupBtn('btnA', () => setAttackSource('btnA', true), () => setAttackSource('btnA', false));
 setupBtn('btnB', () => startJump());
+
+// キーボード: ←→・A/Dで移動、Zで攻撃、Shift・スペース（と↑・W）でジャンプ
+const MOVE_KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const JUMP_KEYS = new Set(['ShiftLeft', 'ShiftRight', 'Space', 'ArrowUp', 'KeyW']);
+window.addEventListener('keydown', (e) => {
+    if (MOVE_KEYMAP[e.code]) { e.preventDefault(); moveKeys.add(MOVE_KEYMAP[e.code]); }
+    else if (e.code === 'KeyZ') { e.preventDefault(); if (!e.repeat) setAttackSource('keyZ', true); }
+    else if (JUMP_KEYS.has(e.code)) { e.preventDefault(); if (!e.repeat) startJump(); }
+});
+window.addEventListener('keyup', (e) => {
+    if (MOVE_KEYMAP[e.code]) moveKeys.delete(MOVE_KEYMAP[e.code]);
+    else if (e.code === 'KeyZ') setAttackSource('keyZ', false);
+});
+window.addEventListener('blur', () => {
+    moveKeys.clear();
+    attackSources.clear();
+    attackHeld = false;
+});
+
+// マウス左クリックでも攻撃（スティック・ボタン上は除く）
+document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (e.target.closest('#stick, .btn, #char-options')) return;
+    setAttackSource('mouse', true);
+});
+const releaseMouseAttack = (e) => { if (e.pointerType === 'mouse') setAttackSource('mouse', false); };
+window.addEventListener('pointerup', releaseMouseAttack);
+window.addEventListener('pointercancel', releaseMouseAttack);
 window.addEventListener('contextmenu', (e) => e.preventDefault());
 // 長押しの文字選択（青いハンドル）をJS側でも止める
 document.addEventListener('selectstart', (e) => e.preventDefault());
@@ -531,7 +575,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261225-4`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-5`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -550,7 +594,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261225-4');
+        const response = await fetch('./characters/list.json?v=20261225-5');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
