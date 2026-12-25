@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-10';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-10';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-11';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-11';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -35,7 +35,7 @@ let posX = 710;
 let enemyPosX = 1210;
 // ステージは画面(1280)より少し広い1920。カメラが左右にスクロールする
 const WORLD_W = 1920;
-const MIN_X = 250;              // 端でも倒れるモーションが画面内に収まる余白
+const MIN_X = 450;   // 左右の端の余白を揃える              // 端でも倒れるモーションが画面内に収まる余白
 const MAX_X = WORLD_W - 450;
 const clampX = (x) => Math.max(MIN_X, Math.min(MAX_X, x));
 let cameraX = 320;   // 初期位置（ステージ中央）が画面中央に来る
@@ -586,7 +586,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261225-10`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-11`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -605,7 +605,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261225-10');
+        const response = await fetch('./characters/list.json?v=20261225-11');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
