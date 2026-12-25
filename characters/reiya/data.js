@@ -39,8 +39,8 @@ export const characterData = {
     // srcLeft: 左向きの時に左右反転して使う _2 画像（無い間は通常画像を反転）
     animations: {
         idle:        { src: 'characters/reiya/idle.png', srcLeft: 'characters/reiya/idle_2.png',           frames: 6, duration: '0.6s', loop: true },
-        walkStart:   { src: 'characters/reiya/run_start.png', srcLeft: 'characters/reiya/run_start_2.png',           frames: 3, duration: '0.3s', loop: true },
-        walkLoop:    { src: 'characters/reiya/run.png', srcLeft: 'characters/reiya/run_2.png',           frames: 7, duration: '0.7s', loop: true },
+        walkStart:   { src: 'characters/reiya/run_start.png?v=20261226-1', srcLeft: 'characters/reiya/run_start_2.png?v=20261226-1', frames: 2, duration: '0.2s' },
+        walkLoop:    { src: 'characters/reiya/run.png?v=20261226-1', srcLeft: 'characters/reiya/run_2.png?v=20261226-1',           frames: 7, duration: '0.7s', loop: true },
         jump:        { src: 'characters/reiya/idle.png', srcLeft: 'characters/reiya/idle_2.png',           frames: 6, duration: '0.6s', loop: true },
         jumpattack:  { src: 'characters/reiya/attack.png', srcLeft: 'characters/reiya/attack_2.png',     frames: 5, duration: '0.5s', loop: true },
         attackStart: { src: 'characters/reiya/attack_start.png', srcLeft: 'characters/reiya/attack_start_2.png',    frames: 4, duration: '0.4s' },
