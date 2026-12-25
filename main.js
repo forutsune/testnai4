@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261224-6';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261224-6';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-1';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-1';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -31,7 +31,9 @@ let enemyNextAttackAt = 0;
 let playerHp = 100;
 let enemyTimer = null;
 let enemyVelocityX = 0;    // ノックバック用
-let swingHitDone = false;  // 1回の攻撃で1回だけ当てる
+let swingHitDone = false;  // 空中攻撃は1回だけ当てる
+let comboHitCount = 0;     // 長押し連続攻撃で当たった回数（最初の一撃だけ通常威力）
+let nextComboHitAt = 0;    // 次の当たり判定の時刻
 let lastFacing = 1;
 let lastEnemyFacing = -1;
 let velocityX = 0;
@@ -151,6 +153,8 @@ function land() {
 // --- 攻撃（A） ---
 function startAttack() {
     if (!assetsLoaded || isAttacking()) return;
+    comboHitCount = 0;
+    nextComboHitAt = 0;
     if (airborne) {
         startAirAttack();
         return;
@@ -325,14 +329,28 @@ function startEnemyAttack() {
 
 // 攻撃が当たったか（攻撃ループ・空中攻撃の間、1回だけ）
 function checkHit() {
-    if (swingHitDone || enemyHp <= 0) return;
+    if (enemyHp <= 0) return;
     if (state !== 'attackLoop' && state !== 'jumpattack') return;
     const hit = player.hitbox?.attacks?.[state];
     const dx = enemyPosX - posX;
-    if (Math.sign(dx) === facing && Math.abs(dx) <= (hit?.range ?? 300)) {
+    if (Math.sign(dx) !== facing || Math.abs(dx) > (hit?.range ?? 300)) return;
+    if (state === 'jumpattack') {
+        if (swingHitDone) return;
         swingHitDone = true;
         damageEnemy(hit);
+        return;
     }
+    // 長押し連続攻撃: hitInterval ごとに当たり、最初の一撃は通常威力、以降は少し弱い
+    const now = performance.now();
+    if (now < nextComboHitAt) return;
+    nextComboHitAt = now + (hit?.hitInterval ?? 500);
+    const first = comboHitCount === 0;
+    comboHitCount++;
+    damageEnemy(first ? hit : {
+        ...hit,
+        damage: hit?.repeatDamage ?? hit?.damage,
+        knockback: hit?.repeatKnockback ?? hit?.knockback,
+    });
 }
 
 // --- メインループ ---
@@ -501,7 +519,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261224-6`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-1`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -520,7 +538,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261224-6');
+        const response = await fetch('./characters/list.json?v=20261225-1');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
