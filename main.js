@@ -407,8 +407,8 @@ function update() {
 
     // 画面端でジャンプで飛び越える時、相手を少し内側へ押しのけて着地場所を作る
     if (airborne && enemyHp > 0 && Math.abs(enemyPosX - posX) < contact + 40) {
-        if (enemyPosX > MAX_X - 80) enemyPosX = clampX(enemyPosX - 4);
-        else if (enemyPosX < MIN_X + 80) enemyPosX = clampX(enemyPosX + 4);
+        if (enemyPosX > MAX_X - 160) enemyPosX = clampX(enemyPosX - 2);
+        else if (enemyPosX < MIN_X + 160) enemyPosX = clampX(enemyPosX + 2);
     }
 
     if (!airborne && !isAttacking()) updateLocomotion();
