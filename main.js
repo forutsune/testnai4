@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-6';
-import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-6';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-7';
+import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-7';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -349,8 +349,16 @@ function damagePlayer(hit = {}) {
         }, 2500);
     } else if (!airborne) {
         cancelSchedule();
-        setState('stop');   // のけぞり（end）-> 復帰
-        schedule(timing().attackEnd, returnToLocomotion);
+        if (player.animations.hit?._ok) {
+            setState('hit');   // hitモーション -> end -> 復帰
+            schedule(timing().hitHold ?? 300, () => {
+                setState('stop');
+                schedule(timing().attackEnd, returnToLocomotion);
+            });
+        } else {
+            setState('stop');   // のけぞり（end）-> 復帰
+            schedule(timing().attackEnd, returnToLocomotion);
+        }
     }
 }
 
@@ -698,7 +706,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261226-6`);
+        const mod = await import(`./characters/${id}/data.js?v=20261226-7`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -717,7 +725,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261226-6');
+        const response = await fetch('./characters/list.json?v=20261226-7');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
