@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-5';
-import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-5';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-6';
+import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-6';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -361,18 +361,30 @@ function startEnemyAttack(multiplier = 1, skipStart = false) {
     enemyFacing = posX < enemyPosX ? -1 : 1;
     if (!skipStart) setEnemyState('attackStart');
     if (enemyTimer) clearTimeout(enemyTimer);
-    enemyTimer = setTimeout(() => {
+    const loopMs = Math.max(enemyData.timing?.attackLoop ?? 300,
+        parseFloat(enemyData.animations.attackLoop.duration) * 1000);
+    const inRange = () => {
+        const dx = posX - enemyPosX;
+        return playerHp > 0 && Math.sign(dx) === enemyFacing && Math.abs(dx) <= (hit.range ?? 300);
+    };
+    const doLoop = (first) => {
         if (enemyHp <= 0) return;
         setEnemyState('attackLoop');
-        const dx = posX - enemyPosX;
-        if (Math.sign(dx) === enemyFacing && Math.abs(dx) <= (hit.range ?? 300)) {
-            damagePlayer(hit);   // 1回の攻撃で1回だけ当てる
-        }
+        // 誠の連続攻撃: 当たる範囲にいる間、hitIntervalごとに当たり続ける（最初は通常威力、以降は少し弱い）
+        const hitNow = (isFirst) => {
+            if (enemyState !== 'attackLoop' || !inRange()) return;
+            damagePlayer(isFirst ? hit : {
+                ...hit,
+                damage: (base.repeatDamage ?? base.damage ?? 10) * multiplier,
+                knockback: base.repeatKnockback ?? base.knockback
+            });
+        };
+        hitNow(first);
+        if (base.repeatDamage) setTimeout(() => hitNow(false), base.hitInterval ?? 250);
         enemyCounter = false;   // 反撃の攻撃が終わったら通常に戻る
-        const loopMs = Math.max(enemyData.timing?.attackLoop ?? 300,
-            parseFloat(enemyData.animations.attackLoop.duration) * 1000);
         enemyTimer = setTimeout(() => {
             if (enemyHp <= 0) return;
+            if (base.repeatDamage && inRange()) { doLoop(false); return; }   // 範囲内にいる間は連続攻撃
             enemyPosX = clampX(enemyPosX - enemyFacing * (enemyData.move?.retreat ?? 0));
             setEnemyState('attackEnd');
             enemyTimer = setTimeout(() => {
@@ -380,7 +392,9 @@ function startEnemyAttack(multiplier = 1, skipStart = false) {
                 enemyNextAttackAt = performance.now() + 700;   // 次の攻撃まで少し間を置く
             }, enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd);
         }, loopMs);
-    }, skipStart ? 0 : (enemyData.timing?.attackStart ?? DEFAULT_TIMING.attackStart));
+    };
+    enemyTimer = setTimeout(() => doLoop(true),
+        skipStart ? 0 : (enemyData.timing?.attackStart ?? DEFAULT_TIMING.attackStart));
 }
 
 // 攻撃が当たったか（攻撃ループ・空中攻撃の間、1回だけ）
@@ -458,8 +472,8 @@ function update() {
         if (Math.abs(enemyVelocityX) < 0.1) enemyVelocityX = 0;
     }
 
-    // 敵の時の誠は、こっちに向かって移動してきて攻撃する
-    if (currentEnemyId === 'makoto' && enemyHp > 0 && playerHp > 0 && !enemyCounter
+    // 敵の時の誠は3回目から、こっちに向かって移動してきて攻撃する
+    if (currentEnemyId === 'makoto' && enemyKoCount >= 2 && enemyHp > 0 && playerHp > 0 && !enemyCounter
         && (enemyState === 'idle' || enemyState === 'walkStart' || enemyState === 'walkLoop')) {
         const dx = posX - enemyPosX;
         enemyFacing = dx < 0 ? -1 : 1;
@@ -684,7 +698,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261226-5`);
+        const mod = await import(`./characters/${id}/data.js?v=20261226-6`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -703,7 +717,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261226-5');
+        const response = await fetch('./characters/list.json?v=20261226-6');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
