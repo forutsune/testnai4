@@ -30,7 +30,7 @@ export const characterData = {
         attacks: {
             // range: 中心同士の距離がこれ以下で当たる / damage: ダメージ量
             // knockback: 当たった時の吹き飛ぶ速さ（だんだん減速する）
-            attackLoop: { range: 300, damage: 10, knockback: 12, repeatDamage: 5, repeatKnockback: 6, hitInterval: 250 },   // 長押し連続攻撃は250msごとに当たり、2発目以降は威力半分
+            attackLoop: { range: 300, damage: 10, knockback: 12, repeatDamage: 5, repeatKnockback: 3, hitInterval: 250 },   // 長押し連続攻撃は250msごとに当たり、2発目以降は威力半分
             jumpattack: { range: 300, damage: 10, knockback: 12 }
         }
     },
