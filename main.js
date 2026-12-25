@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-19';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-19';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-20';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-20';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -274,7 +274,7 @@ function damageEnemy(hit = {}) {
         if (enemyTimer) clearTimeout(enemyTimer);
         setEnemyState('ko');   // deadモーション（半透明に点滅して無敵）
         enemyBlink = enemy.animate([{ opacity: 0.35 }, { opacity: 0.8 }], { duration: 150, iterations: Infinity, direction: 'alternate' });
-        const deadMs = parseFloat(enemyData.animations.dead?.duration || '0.8s') * 1000;
+        const deadMs = parseFloat(enemyData.animations.dead?.duration || '0.8s') * 1000 + 700;   // 倒れてる時間は少し長め
         enemyTimer = setTimeout(() => {
             if (enemyBlink) { enemyBlink.cancel(); enemyBlink = null; }
             setEnemyState('damageEnd');   // end
@@ -624,7 +624,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261225-19`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-20`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -643,7 +643,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261225-19');
+        const response = await fetch('./characters/list.json?v=20261225-20');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
