@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-12';
-import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-12';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-13';
+import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-13';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -89,7 +89,7 @@ function setState(next) {
     if (!config) return;
     char.style.backgroundImage = `url("${spriteSrc(config, facing)}")`;
     // forwardsだと最終コマの先（空白）で止まって消えるので使わない
-    const fillMode = config.loop ? 'infinite' : 'backwards';
+    const fillMode = (config.loop || next === 'hit') ? 'infinite' : 'backwards';   // hitは受けてる間繰り返す
     if (!sameState) {
         char.style.animation = 'none';
         void char.offsetWidth;   // 状態が変わったら最初から再生（攻撃ループの繰り返しでは止めない）
@@ -115,7 +115,7 @@ function cancelSchedule() {
 
 const isAttacking = () =>
     state === 'attackStart' || state === 'attackLoop' ||
-    state === 'attackEnd' || state === 'jumpattack' || state === 'airAttackEnd' || state === 'dead';   // dead中は移動・復帰で上書きしない
+    state === 'attackEnd' || state === 'jumpattack' || state === 'airAttackEnd' || state === 'dead' || state === 'hit';   // dead中は移動・復帰で上書きしない
 
 // 初動を挟んで走りループへ（移動し始め・切り返しの時だけ）
 function enterWalkStart() {
@@ -349,8 +349,16 @@ function damagePlayer(hit = {}) {
         }, 2500);
     } else if (!airborne) {
         cancelSchedule();
-        setState('stop');   // のけぞり（end）-> 復帰
-        schedule(timing().attackEnd, returnToLocomotion);
+        if (player.animations.hit?._ok) {
+            setState('hit');   // 敵の時と同じ: 受けてる間 hit を繰り返し、止まってから end -> 待機
+            schedule(timing().hitHold ?? 300, () => {
+                setState('stop');   // end
+                schedule(timing().attackEnd, returnToLocomotion);
+            });
+        } else {
+            setState('stop');   // のけぞり（end）-> 復帰
+            schedule(timing().attackEnd, returnToLocomotion);
+        }
     }
 }
 
@@ -698,7 +706,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261226-12`);
+        const mod = await import(`./characters/${id}/data.js?v=20261226-13`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -717,7 +725,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261226-12');
+        const response = await fetch('./characters/list.json?v=20261226-13');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
