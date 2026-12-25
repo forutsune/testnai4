@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-5';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-5';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-6';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-6';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -31,8 +31,14 @@ let state = 'idle';        // idle / walkStart / walkLoop / jump / jumpattack / 
 let airborne = false;
 let airEndsAt = 0;
 let facing = 1;            // 1: 右向き, -1: 左向き
-let posX = 200;
+let posX = 350;
 let enemyPosX = 850;
+// ステージは画面(1280)より少し広い1920。カメラが左右にスクロールする
+const WORLD_W = 1920;
+const MIN_X = 450;              // 端でも倒れるモーションが画面内に収まる余白
+const MAX_X = WORLD_W - 450;
+const clampX = (x) => Math.max(MIN_X, Math.min(MAX_X, x));
+let cameraX = 0;
 let enemyFacing = -1;      // 最初は左向き。常には振り向かず、ダメージを受けた方向へだけ振り向く
 let enemyState = 'idle';   // idle / damage / ko（棒立ち）
 let enemyHp = 100;
@@ -189,7 +195,7 @@ function startAirAttack() {
             airborne = false;
             enterAttackLoop(true);
         } else {
-            posX = Math.max(100, Math.min(1180, posX - facing * (player.move?.retreat ?? 0)));
+            posX = clampX(posX - facing * (player.move?.retreat ?? 0));
             setState('airAttackEnd');
             schedule(timing().attackEnd, land);
         }
@@ -203,7 +209,7 @@ function enterAttackLoop(first = false) {
     schedule(timing().attackLoop, () => {
         if (attackHeld) enterAttackLoop();   // A押しっぱなしで繰り返す
         else {
-            posX = Math.max(100, Math.min(1180, posX - facing * (player.move?.retreat ?? 0)));   // 攻撃後に急に下がる
+            posX = clampX(posX - facing * (player.move?.retreat ?? 0));   // 攻撃後に急に下がる
             setState('attackEnd');
             schedule(timing().attackEnd, returnToLocomotion);
         }
@@ -246,7 +252,7 @@ function damageEnemy(hit = {}) {
     updateEnemyHp();
     // ダメージを受けた方向へ振り向く（それ以外では向きは変わらない）
     enemyFacing = posX < enemyPosX ? -1 : 1;
-    enemyPosX = Math.max(100, Math.min(1120, enemyPosX + facing * 10));
+    enemyPosX = clampX(enemyPosX + facing * 10);
     enemyVelocityX = facing * (hit.knockback ?? 22);   // ノックバック（減速しながら滑る）
     enemy.classList.add('hit');
     setTimeout(() => enemy.classList.remove('hit'), 100);
@@ -299,7 +305,7 @@ function damagePlayer(hit = {}) {
         if (ko) ko.style.display = 'block';
         setTimeout(() => {   // 復活
             playerHp = 100;
-            posX = 200;
+            posX = 350;
             velocityX = 0;
             char.classList.remove('dead');
             if (ko) ko.style.display = 'none';
@@ -330,7 +336,7 @@ function startEnemyAttack() {
             parseFloat(enemyData.animations.attackLoop.duration) * 1000);
         enemyTimer = setTimeout(() => {
             if (enemyHp <= 0) return;
-            enemyPosX = Math.max(100, Math.min(1120, enemyPosX - enemyFacing * (enemyData.move?.retreat ?? 0)));
+            enemyPosX = clampX(enemyPosX - enemyFacing * (enemyData.move?.retreat ?? 0));
             setEnemyState('attackEnd');
             enemyTimer = setTimeout(() => {
                 if (enemyHp > 0) setEnemyState('idle');
@@ -384,7 +390,7 @@ function update() {
     }
     velocityX *= player.move?.friction ?? 0.9;
     posX += velocityX;
-    posX = Math.max(100, Math.min(1280 - 100, posX));
+    posX = clampX(posX);
 
     // 敵にぶつかると移動が遅くなりながら、少しずつ押し込む（ジャンプ中は飛び越えられる）
     const contact = ((player.hitbox?.bodyWidth ?? 150) + (enemyData.hitbox?.bodyWidth ?? 150)) / 2;
@@ -392,7 +398,7 @@ function update() {
         const side = enemyPosX >= posX ? 1 : -1;   // 敵がいる側
         if (dir === side) {
             velocityX *= 0.35;                     // 押してる間は遅くなる
-            enemyPosX = Math.max(100, Math.min(1120, enemyPosX + side * (player.hitbox?.push ?? 1.5) * inputStrength()));
+            enemyPosX = clampX(enemyPosX + side * (player.hitbox?.push ?? 1.5) * inputStrength());
         }
         if (Math.abs(enemyPosX - posX) < contact) {
             posX = enemyPosX - side * contact;     // すり抜けはしない
@@ -403,7 +409,7 @@ function update() {
 
     // 敵のノックバック（減速しながら滑る）
     if (enemyVelocityX !== 0) {
-        enemyPosX = Math.max(100, Math.min(1120, enemyPosX + enemyVelocityX));
+        enemyPosX = clampX(enemyPosX + enemyVelocityX);
         enemyVelocityX *= 0.85;
         if (Math.abs(enemyVelocityX) < 0.1) enemyVelocityX = 0;
     }
@@ -429,10 +435,15 @@ function update() {
             : enemyData.animations[enemyState] || enemyData.animations.attackEnd;
         if (config) enemy.style.backgroundImage = `url("${spriteSrc(config, enemyFacing)}")`;
     }
+    // カメラは2人の真ん中を追って左右にスクロール（端で止まる）
+    const camTarget = Math.max(0, Math.min(WORLD_W - 1280, (posX + enemyPosX) / 2 - 640));
+    cameraX += (camTarget - cameraX) * 0.08;
+    if (Math.abs(camTarget - cameraX) < 0.5) cameraX = camTarget;
+    viewport.style.backgroundPosition = `${-cameraX}px 0`;
     char.classList.toggle('flip', facing === -1);
-    container.style.left = posX + 'px';
+    container.style.left = (posX - cameraX) + 'px';
     enemy.classList.toggle('flip', enemyFacing === -1);
-    enemy.style.left = enemyPosX + 'px';
+    enemy.style.left = (enemyPosX - cameraX) + 'px';
 }
 
 // --- 画面サイズ調整 ---
@@ -575,7 +586,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261225-5`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-6`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -594,7 +605,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261225-5');
+        const response = await fetch('./characters/list.json?v=20261225-6');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;

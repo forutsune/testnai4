@@ -32,8 +32,9 @@ body {
     height: 960px;
     background-color: #aaa;
     background-image: url('background.png');
-    background-size: cover;
-    background-position: center;
+    background-size: 1280px 960px;   /* 画面比率はそのまま、横に並べてスクロール */
+    background-repeat: repeat-x;
+    background-position: 0 0;
     image-rendering: pixelated;
     overflow: hidden;
     flex-shrink: 0;
@@ -65,8 +66,8 @@ body {
     touch-action: none; /* 同時押しでスクロール等に化けないように */
 }
 
-#btnA { background: #e74c3c; box-shadow: 0 12px #c0392b; }
-#btnB { background: #3498db; box-shadow: 0 12px #2980b9; }
+#btnA { background: rgba(231, 76, 60, 0.78); box-shadow: 0 12px rgba(192, 57, 43, 0.78); }
+#btnB { background: rgba(52, 152, 219, 0.78); box-shadow: 0 12px rgba(41, 128, 185, 0.78); }
 
 .btn:active {
     transform: translateY(8px);
