@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-10';
-import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-10';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-11';
+import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-11';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -292,7 +292,7 @@ function damageEnemy(hit = {}) {
         return;
     }
     lastEnemyHitAt = performance.now();
-    if (enemyData.animations.hit?._ok && enemyHp > 0 && (enemyState === 'damage' || enemyState === 'damageEnd')) return;   // hit->end繰り返し中
+    if (enemyData.animations.hit?._ok && enemyHp > 0 && enemyState === 'damage') return;   // end再生中はhitから再生し直す
     const enemyCycle = () => {
     setEnemyState('damage');   // hit
     if (enemyTimer) clearTimeout(enemyTimer);
@@ -362,7 +362,7 @@ function damagePlayer(hit = {}) {
     } else if (!airborne) {
         lastPlayerHitAt = performance.now();
         if (player.animations.hit?._ok) {
-            if (state === 'hit' || state === 'stop') return;   // hit->endの繰り返し中は割り込まない
+            if (state === 'hit') return;   // end再生中に攻撃されたらhitから再生し直す
             cancelSchedule();
             const cycle = () => {
                 setState('hit');   // 受けている間 hit -> end を繰り返す
@@ -727,7 +727,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261226-10`);
+        const mod = await import(`./characters/${id}/data.js?v=20261226-11`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -746,7 +746,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261226-10');
+        const response = await fetch('./characters/list.json?v=20261226-11');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
