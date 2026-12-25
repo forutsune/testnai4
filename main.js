@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-1';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261226-1';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-2';
+import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-2';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -25,7 +25,10 @@ const enemy = document.getElementById('enemy');
 
 // --- 状態 ---
 let player = initialPlayer;
+let enemyData = initialEnemy;
 let currentCharacterId = 'makoto';
+let currentEnemyId = 'reiya';
+const koCounts = { makoto: 0, reiya: 0 };   // キャラごとの倒された回数
 let assetsLoaded = false;
 let state = 'idle';        // idle / walkStart / walkLoop / jump / jumpattack / attackStart / attackLoop / attackEnd
 let airborne = false;
@@ -80,7 +83,8 @@ function spriteSrc(config, dir) {
 function setState(next) {
     const sameState = state === next;
     state = next;
-    const config = player.animations[next] || ((next === 'stop' || next === 'airAttackEnd') ? player.animations.attackEnd : null);
+    let config = player.animations[next] || ((next === 'stop' || next === 'airAttackEnd') ? player.animations.attackEnd : null);
+    if (config && config._ok === false) config = next === 'jumpattack' ? player.animations.attackLoop : player.animations.idle;   // 画像が無い動きは代用
     if (!config) return;
     char.style.backgroundImage = `url("${spriteSrc(config, facing)}")`;
     // forwardsだと最終コマの先（空白）で止まって消えるので使わない
@@ -289,7 +293,7 @@ function damageEnemy(hit = {}) {
         setEnemyState('damageEnd');   // hit のあと end に繋げる
         enemyTimer = setTimeout(() => {
         if (enemyHp <= 0) {
-            enemyKoCount++;
+            enemyKoCount++; koCounts[currentEnemyId] = enemyKoCount;
             setEnemyState('ko');
             const ko = document.getElementById('ko-text');
             if (ko) ko.style.display = 'block';
@@ -606,7 +610,7 @@ window.addEventListener('blur', () => {
 // マウス左クリックでも攻撃（スティック・ボタン上は除く）
 document.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    if (e.target.closest('#stick, .btn, #char-options')) return;
+    if (e.target.closest('#stick, .btn, #char-options, #character, #enemy')) return;   // キャラ上はダブルタップ切替用
     setAttackSource('mouse', true);
 });
 const releaseMouseAttack = (e) => { if (e.pointerType === 'mouse') setAttackSource('mouse', false); };
@@ -620,6 +624,42 @@ document.addEventListener('selectionchange', () => {
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed) sel.removeAllRanges();
 });
+
+// 隠し機能: キャラをダブルタップ（ダブルクリック）で操作キャラを入れ替える。スクロール基準も操作キャラに移る
+function swapCharacters() {
+    if (playerHp <= 0 || enemyHp <= 0 || enemyCounter) return;
+    cancelSchedule();
+    if (enemyTimer) clearTimeout(enemyTimer);
+    if (enemyBlink) { enemyBlink.cancel(); enemyBlink = null; }
+    airborne = false;
+    velocityX = 0; enemyVelocityX = 0;
+    [player, enemyData] = [enemyData, player];
+    [currentCharacterId, currentEnemyId] = [currentEnemyId, currentCharacterId];
+    [posX, enemyPosX] = [enemyPosX, posX];
+    [facing, enemyFacing] = [enemyFacing, facing];
+    [playerHp, enemyHp] = [enemyHp, playerHp];
+    enemyKoCount = koCounts[currentEnemyId] || 0;
+    enemyHitLog = [];
+    enemyNextAttackAt = 0;
+    char.classList.remove('dead'); enemy.classList.remove('dead');
+    state = '__swap'; enemyState = '__swap';
+    setState('idle'); setEnemyState('idle');
+    lastFacing = facing; lastEnemyFacing = enemyFacing;
+    updatePlayerHp(); updateEnemyHp();
+    cameraX = Math.max(0, Math.min(WORLD_W - 1280, posX - 540));   // スクロール基準を新しい操作キャラへ
+}
+let lastCharTap = { el: null, at: 0 };
+for (const el of [char, enemy]) {
+    el.addEventListener('pointerup', () => {
+        const now = performance.now();
+        if (lastCharTap.el === el && now - lastCharTap.at < 400) {
+            lastCharTap = { el: null, at: 0 };
+            swapCharacters();
+        } else {
+            lastCharTap = { el, at: now };
+        }
+    });
+}
 
 // --- 画像プリロードとキャラ切替 ---
 function preloadCharacter(data) {
@@ -641,7 +681,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261226-1`);
+        const mod = await import(`./characters/${id}/data.js?v=20261226-2`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -660,7 +700,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261226-1');
+        const response = await fetch('./characters/list.json?v=20261226-2');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
