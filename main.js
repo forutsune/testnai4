@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-8';
-import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-8';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-9';
+import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-9';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -49,6 +49,8 @@ let enemyKoCount = 0;      // 倒された回数。2回目以降は近付くと�
 let enemyNextAttackAt = 0;
 let enemyWalkStartedAt = 0;   // 敵の誠が歩き始めた時刻
 let enemyHitLog = [];
+let lastPlayerHitAt = 0;   // 最後に攻撃を受けた時刻（hit->end繰り返し用）
+let lastEnemyHitAt = 0;
 let lastEnemyPushAt = 0;   // 押されて走っている間      // 3回目以降の霊也が短時間に受けたダメージ履歴（3秒で40削られたら反撃）
 let enemyCounter = false;  // dead->end->2倍攻撃の反撃中（この間はダメージを受けない）
 let enemyBlink = null;     // dead中の半透明点滅
@@ -289,11 +291,19 @@ function damageEnemy(hit = {}) {
         }, deadMs);
         return;
     }
-    setEnemyState('damage');   // ダメージモーションは end
+    lastEnemyHitAt = performance.now();
+    if (enemyData.animations.hit?._ok && enemyHp > 0 && (enemyState === 'damage' || enemyState === 'damageEnd')) return;   // hit->end繰り返し中
+    const enemyCycle = () => {
+    setEnemyState('damage');   // hit
     if (enemyTimer) clearTimeout(enemyTimer);
     enemyTimer = setTimeout(() => {
-        setEnemyState('damageEnd');   // hit のあと end に繋げる
+        setEnemyState('damageEnd');   // end
         enemyTimer = setTimeout(() => {
+        if (enemyHp > 0 && enemyData.animations.hit?._ok
+            && performance.now() - lastEnemyHitAt < (enemyData.timing?.hitHold ?? 400) + (enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd)) {
+            enemyCycle();   // 受けている間 hit -> end を繰り返す
+            return;
+        }
         if (enemyHp <= 0) {
             enemyKoCount++; koCounts[currentEnemyId] = enemyKoCount;
             setEnemyState('ko');
@@ -312,7 +322,9 @@ function damageEnemy(hit = {}) {
             setEnemyState('idle');
         }
         }, enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd);
-    }, enemyData.timing?.hitHold ?? 400);   // 攻撃が止まってから end へ
+    }, enemyData.timing?.hitHold ?? 400);
+    };
+    enemyCycle();
 }
 
 function updatePlayerHp() {
@@ -348,14 +360,23 @@ function damagePlayer(hit = {}) {
             setState('idle');
         }, 2500);
     } else if (!airborne) {
-        cancelSchedule();
+        lastPlayerHitAt = performance.now();
         if (player.animations.hit?._ok) {
-            setState('hit');   // hitモーション -> end -> 復帰
-            schedule(timing().hitHold ?? 300, () => {
-                setState('stop');
-                schedule(timing().attackEnd, returnToLocomotion);
-            });
+            if (state === 'hit' || state === 'stop') return;   // hit->endの繰り返し中は割り込まない
+            cancelSchedule();
+            const cycle = () => {
+                setState('hit');   // 受けている間 hit -> end を繰り返す
+                schedule(timing().hitHold ?? 300, () => {
+                    setState('stop');   // end
+                    schedule(timing().attackEnd, () => {
+                        if (performance.now() - lastPlayerHitAt < (timing().hitHold ?? 300) + timing().attackEnd) cycle();
+                        else returnToLocomotion();   // -> 待機
+                    });
+                });
+            };
+            cycle();
         } else {
+            cancelSchedule();
             setState('stop');   // のけぞり（end）-> 復帰
             schedule(timing().attackEnd, returnToLocomotion);
         }
@@ -706,7 +727,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261226-8`);
+        const mod = await import(`./characters/${id}/data.js?v=20261226-9`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -725,7 +746,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261226-8');
+        const response = await fetch('./characters/list.json?v=20261226-9');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
