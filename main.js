@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-2';
-import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-2';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261226-3';
+import { characterData as initialEnemy } from './characters/reiya/data.js?v=20261226-3';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -434,17 +434,6 @@ function update() {
         if (dir === side) {
             velocityX *= 0.35;                     // 押してる間は遅くなる
             enemyPosX = clampX(enemyPosX + side * (player.hitbox?.push ?? 1.5) * inputStrength());
-            // 押されて移動する時は run_start -> run（左向きは _2 を反転）
-            if (enemyState === 'idle' || enemyState === 'walkStart' || enemyState === 'walkLoop') {
-                enemyFacing = side;
-                lastEnemyPushAt = performance.now();
-                if (enemyState === 'idle') {
-                    setEnemyState('walkStart');
-                    setTimeout(() => {
-                        if (enemyState === 'walkStart' && performance.now() - lastEnemyPushAt < 200) setEnemyState('walkLoop');
-                    }, enemyData.timing?.walkStart ?? DEFAULT_TIMING.walkStart);
-                }
-            }
         }
         if (Math.abs(enemyPosX - posX) < contact) {
             posX = enemyPosX - side * contact;     // すり抜けはしない
@@ -456,11 +445,6 @@ function update() {
         // 飛び越えようと端の方向へ移動している時だけ（隣で跳ぶだけでは動かさない）
         if (enemyPosX > MAX_X - 120 && dir === 1 && posX < enemyPosX + contact) enemyPosX = clampX(enemyPosX - 2);
         else if (enemyPosX < MIN_X + 120 && dir === -1 && posX > enemyPosX - contact) enemyPosX = clampX(enemyPosX + 2);
-    }
-
-    // 押すのを止めたら走りを止める
-    if ((enemyState === 'walkStart' || enemyState === 'walkLoop') && performance.now() - lastEnemyPushAt > 150) {
-        setEnemyState('idle');
     }
 
     if (!airborne && !isAttacking()) updateLocomotion();
@@ -681,7 +665,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261226-2`);
+        const mod = await import(`./characters/${id}/data.js?v=20261226-3`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -700,7 +684,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261226-2');
+        const response = await fetch('./characters/list.json?v=20261226-3');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
