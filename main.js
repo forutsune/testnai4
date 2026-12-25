@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-13';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-13';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-14';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-14';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -38,8 +38,6 @@ const WORLD_W = 1920;
 const MIN_X = 400;   // 左右の端の余白を揃える              // 端でも倒れるモーションが画面内に収まる余白
 const MAX_X = WORLD_W - 400;
 const clampX = (x) => Math.max(MIN_X, Math.min(MAX_X, x));
-// 霊也は端から少し内側で止まる（ジャンプで飛び越えて着地できる余地を残す）
-const clampEnemyX = (x) => Math.max(MIN_X + 180, Math.min(MAX_X - 180, x));
 let cameraX = 310;
 let enemyFacing = -1;      // 最初は左向き。常には振り向かず、ダメージを受けた方向へだけ振り向く
 let enemyState = 'idle';   // idle / damage / ko（棒立ち）
@@ -254,7 +252,7 @@ function damageEnemy(hit = {}) {
     updateEnemyHp();
     // ダメージを受けた方向へ振り向く（それ以外では向きは変わらない）
     enemyFacing = posX < enemyPosX ? -1 : 1;
-    enemyPosX = clampEnemyX(enemyPosX + facing * 10);
+    enemyPosX = clampX(enemyPosX + facing * 10);
     enemyVelocityX = facing * (hit.knockback ?? 22);   // ノックバック（減速しながら滑る）
     enemy.classList.add('hit');
     setTimeout(() => enemy.classList.remove('hit'), 100);
@@ -338,7 +336,7 @@ function startEnemyAttack() {
             parseFloat(enemyData.animations.attackLoop.duration) * 1000);
         enemyTimer = setTimeout(() => {
             if (enemyHp <= 0) return;
-            enemyPosX = clampEnemyX(enemyPosX - enemyFacing * (enemyData.move?.retreat ?? 0));
+            enemyPosX = clampX(enemyPosX - enemyFacing * (enemyData.move?.retreat ?? 0));
             setEnemyState('attackEnd');
             enemyTimer = setTimeout(() => {
                 if (enemyHp > 0) setEnemyState('idle');
@@ -400,7 +398,7 @@ function update() {
         const side = enemyPosX >= posX ? 1 : -1;   // 敵がいる側
         if (dir === side) {
             velocityX *= 0.35;                     // 押してる間は遅くなる
-            enemyPosX = clampEnemyX(enemyPosX + side * (player.hitbox?.push ?? 1.5) * inputStrength());
+            enemyPosX = clampX(enemyPosX + side * (player.hitbox?.push ?? 1.5) * inputStrength());
         }
         if (Math.abs(enemyPosX - posX) < contact) {
             posX = enemyPosX - side * contact;     // すり抜けはしない
@@ -411,7 +409,7 @@ function update() {
 
     // 敵のノックバック（減速しながら滑る）
     if (enemyVelocityX !== 0) {
-        enemyPosX = clampEnemyX(enemyPosX + enemyVelocityX);
+        enemyPosX = clampX(enemyPosX + enemyVelocityX);
         enemyVelocityX *= 0.85;
         if (Math.abs(enemyVelocityX) < 0.1) enemyVelocityX = 0;
     }
@@ -588,7 +586,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261225-13`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-14`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -607,7 +605,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261225-13');
+        const response = await fetch('./characters/list.json?v=20261225-14');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
