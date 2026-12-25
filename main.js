@@ -1,8 +1,8 @@
 // キャラ動作（作り直し版）
 // 左右: 移動 / A: 攻撃 / B: ジャンプ
 // キャラ固有の数値（タイミング・移動性能・当たり判定）は各キャラの data.js に置く。
-import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-22';
-import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-22';
+import { characterData as initialPlayer } from './characters/makoto/data.js?v=20261225-23';
+import { characterData as enemyData } from './characters/reiya/data.js?v=20261225-23';
 
 
 const DEFAULT_TIMING = { walkStart: 200, jump: 500, attackStart: 400, attackLoop: 300, attackEnd: 300, jumpAttack: 400 };
@@ -259,7 +259,7 @@ function damageEnemy(hit = {}) {
     enemyVelocityX = facing * (hit.knockback ?? 22);   // ノックバック（減速しながら滑る）
     enemy.classList.add('hit');
     setTimeout(() => enemy.classList.remove('hit'), 100);
-    // 3回目以降の霊也が短時間（3秒）でHPを40削られたら、dead -> 威力2倍の攻撃で反撃
+    // 3回目以降の霊也が短時間（3秒）でHPを40削られたら、dead -> end -> 威力2倍の攻撃（attackStartなし）で反撃
     let recentDamage = 0;
     if (enemyKoCount >= 2 && enemyHp > 0) {
         const now = performance.now();
@@ -277,7 +277,8 @@ function damageEnemy(hit = {}) {
         const deadMs = parseFloat(enemyData.animations.dead?.duration || '0.8s') * 1000 + 700;   // 倒れてる時間は少し長め
         enemyTimer = setTimeout(() => {
             if (enemyBlink) { enemyBlink.cancel(); enemyBlink = null; }
-            startEnemyAttack(2);   // deadから直接攻撃
+            setEnemyState('damageEnd');   // end
+            enemyTimer = setTimeout(() => startEnemyAttack(2, true), enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd);
         }, deadMs);
         return;
     }
@@ -347,11 +348,11 @@ function damagePlayer(hit = {}) {
 }
 
 // 2回倒されたあとの霊也: 近付くと攻撃してくる
-function startEnemyAttack(multiplier = 1) {
+function startEnemyAttack(multiplier = 1, skipStart = false) {
     const base = enemyData.hitbox?.attacks?.attackLoop || {};
     const hit = { ...base, damage: (base.damage ?? 10) * multiplier };
     enemyFacing = posX < enemyPosX ? -1 : 1;
-    setEnemyState('attackStart');
+    if (!skipStart) setEnemyState('attackStart');
     if (enemyTimer) clearTimeout(enemyTimer);
     enemyTimer = setTimeout(() => {
         if (enemyHp <= 0) return;
@@ -372,7 +373,7 @@ function startEnemyAttack(multiplier = 1) {
                 enemyNextAttackAt = performance.now() + 700;   // 次の攻撃まで少し間を置く
             }, enemyData.timing?.attackEnd ?? DEFAULT_TIMING.attackEnd);
         }, loopMs);
-    }, enemyData.timing?.attackStart ?? DEFAULT_TIMING.attackStart);
+    }, skipStart ? 0 : (enemyData.timing?.attackStart ?? DEFAULT_TIMING.attackStart));
 }
 
 // 攻撃が当たったか（攻撃ループ・空中攻撃の間、1回だけ）
@@ -623,7 +624,7 @@ async function loadCharacter(id) {
     if (id === currentCharacterId && assetsLoaded) return;
     const token = ++loadToken;
     try {
-        const mod = await import(`./characters/${id}/data.js?v=20261225-22`);
+        const mod = await import(`./characters/${id}/data.js?v=20261225-23`);
         await preloadCharacter(mod.characterData);
         if (token !== loadToken) return;
         player = mod.characterData;
@@ -642,7 +643,7 @@ async function loadCharacter(id) {
 
 async function initSelector() {
     try {
-        const response = await fetch('./characters/list.json?v=20261225-22');
+        const response = await fetch('./characters/list.json?v=20261225-23');
         const characterList = await response.json();
         const optionsContainer = document.getElementById('char-options');
         if (!optionsContainer) return;
