@@ -17,7 +17,7 @@ export const characterData = {
     },
     // 移動性能（キャラごとに個別調整）
     move: {
-        accel: 1.5,        // 加速
+        accel: 1.75,        // 加速
         decay: 0.7,        // 入力が無い時の減速
         friction: 0.9,     // 全体の摩擦
         attackStep: 40,    // 攻撃で踏み込む距離
